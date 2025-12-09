@@ -64,10 +64,18 @@ export const logger = winston.createLogger({
 });
 
 export class Logger {
+  private static instance: Logger;
   private context: string;
 
-  constructor(context: string) {
+  constructor(context: string = 'App') {
     this.context = context;
+  }
+
+  static getInstance(context: string = 'App'): Logger {
+    if (!Logger.instance) {
+      Logger.instance = new Logger(context);
+    }
+    return Logger.instance;
   }
 
   private formatMessage(message: string): string {

@@ -2,6 +2,14 @@ import axios, { AxiosInstance, AxiosRequestConfig, AxiosResponse } from 'axios';
 import { Logger } from '../core/Logger';
 
 export class APIClient {
+  private static instances: Map<string, APIClient> = new Map();
+
+  static getInstance(baseURL: string, config?: AxiosRequestConfig): APIClient {
+    if (!this.instances.has(baseURL)) {
+      this.instances.set(baseURL, new APIClient(baseURL, config));
+    }
+    return this.instances.get(baseURL)!;
+  }
   private client: AxiosInstance;
   private logger = Logger.getInstance();
 
@@ -51,6 +59,10 @@ export class APIClient {
 
   async delete<T>(url: string, config?: AxiosRequestConfig): Promise<AxiosResponse<T>> {
     return this.client.delete<T>(url, config);
+  }
+
+  async patch<T>(url: string, data?: any, config?: AxiosRequestConfig): Promise<AxiosResponse<T>> {
+    return this.client.patch<T>(url, data, config);
   }
 
   setAuthToken(token: string) {

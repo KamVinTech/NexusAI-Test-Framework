@@ -38,7 +38,13 @@ npm test
 
 ## 📚 Documentation
 
-See [docs/FRAMEWORK-OVERVIEW.md](docs/FRAMEWORK-OVERVIEW.md) for complete documentation.
+- [Framework Overview](docs/FRAMEWORK-OVERVIEW.md) - Complete guide
+- [Setup Guide](docs/SETUP-GUIDE.md) - Installation & configuration
+- [Jenkins CI/CD](docs/JENKINS-SETUP.md) - Pipeline setup
+- [Unit Testing](docs/UNIT-TESTING.md) - Vitest guide
+- [REST API Testing](docs/REST-API-TESTING.md) - API automation
+- [Network & Performance](docs/NETWORK-PERFORMANCE.md) - Monitoring & interception
+- [Advanced Features](docs/ADVANCED-FEATURES.md) - All features
 
 ## 🔄 CI/CD Integration
 
