@@ -1,0 +1,12 @@
+node_modules
+npm-debug.log
+.env
+.git
+.gitignore
+test-results
+playwright-report
+ai-reports
+logs
+coverage
+dist
+*.md

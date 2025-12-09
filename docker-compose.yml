@@ -1,0 +1,17 @@
+version: '3.8'
+
+services:
+  nexusai-tests:
+    build: .
+    environment:
+      - CI=true
+      - HEADLESS=true
+      - BASE_URL=${BASE_URL:-https://example.com}
+      - OPENAI_API_KEY=${OPENAI_API_KEY}
+      - ANTHROPIC_API_KEY=${ANTHROPIC_API_KEY}
+      - GEMINI_API_KEY=${GEMINI_API_KEY}
+    volumes:
+      - ./test-results:/app/test-results
+      - ./playwright-report:/app/playwright-report
+      - ./ai-reports:/app/ai-reports
+    command: npm test

@@ -1,0 +1,92 @@
+{
+  "users": {
+    "validUser": {
+      "email": "testuser@example.com",
+      "password": "password123",
+      "firstName": "Test",
+      "lastName": "User"
+    },
+    "adminUser": {
+      "email": "admin@example.com",
+      "password": "admin123",
+      "firstName": "Admin",
+      "lastName": "User"
+    },
+    "invalidUser": {
+      "email": "invalid@example.com",
+      "password": "wrongpassword"
+    }
+  },
+  "testData": {
+    "searchQueries": [
+      "test search",
+      "automation",
+      "playwright",
+      "AI testing"
+    ],
+    "formData": {
+      "contactForm": {
+        "name": "John Doe",
+        "email": "john.doe@example.com",
+        "subject": "Test Subject",
+        "message": "This is a test message for automation testing."
+      },
+      "registrationForm": {
+        "firstName": "Jane",
+        "lastName": "Smith",
+        "email": "jane.smith@example.com",
+        "password": "securePassword123",
+        "confirmPassword": "securePassword123",
+        "phoneNumber": "+1234567890",
+        "dateOfBirth": "1990-01-01"
+      }
+    },
+    "urls": {
+      "baseUrl": "https://example.com",
+      "loginUrl": "https://example.com/login",
+      "dashboardUrl": "https://example.com/dashboard",
+      "profileUrl": "https://example.com/profile",
+      "settingsUrl": "https://example.com/settings"
+    },
+    "timeouts": {
+      "short": 5000,
+      "medium": 10000,
+      "long": 30000
+    },
+    "errorMessages": {
+      "invalidCredentials": "Invalid email or password",
+      "requiredField": "This field is required",
+      "invalidEmail": "Please enter a valid email address",
+      "passwordMismatch": "Passwords do not match"
+    }
+  },
+  "environments": {
+    "development": {
+      "baseUrl": "https://dev.example.com",
+      "apiUrl": "https://api-dev.example.com"
+    },
+    "staging": {
+      "baseUrl": "https://staging.example.com",
+      "apiUrl": "https://api-staging.example.com"
+    },
+    "production": {
+      "baseUrl": "https://example.com",
+      "apiUrl": "https://api.example.com"
+    }
+  },
+  "locators": {
+    "common": {
+      "loadingSpinner": ".loading-spinner",
+      "errorMessage": ".error-message",
+      "successMessage": ".success-message",
+      "modal": ".modal",
+      "closeButton": ".close-button"
+    },
+    "navigation": {
+      "homeLink": "a[href='/']",
+      "aboutLink": "a[href='/about']",
+      "contactLink": "a[href='/contact']",
+      "loginLink": "a[href='/login']"
+    }
+  }
+}

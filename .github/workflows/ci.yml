@@ -1,0 +1,218 @@
+name: AI Automation Framework CI
+
+on:
+  push:
+    branches: [ main, develop ]
+  pull_request:
+    branches: [ main ]
+  schedule:
+    - cron: '0 2 * * *' # Run daily at 2 AM
+
+jobs:
+  test:
+    timeout-minutes: 60
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        browser: [chromium, firefox, webkit]
+        node-version: [18.x, 20.x]
+    
+    steps:
+    - uses: actions/checkout@v4
+    
+    - name: Setup Node.js ${{ matrix.node-version }}
+      uses: actions/setup-node@v4
+      with:
+        node-version: ${{ matrix.node-version }}
+        cache: 'npm'
+    
+    - name: Install dependencies
+      run: npm ci
+    
+    - name: Install Playwright Browsers
+      run: npx playwright install --with-deps ${{ matrix.browser }}
+    
+    - name: Lint code
+      run: npm run lint
+    
+    - name: Type check
+      run: npm run type-check
+    
+    - name: Run tests
+      run: npx playwright test --project=${{ matrix.browser }}
+      env:
+        CI: true
+        HEADLESS: true
+        ENABLE_AI_ANALYSIS: true
+        ENABLE_SELF_HEALING: true
+    
+    - name: Upload test results
+      uses: actions/upload-artifact@v4
+      if: always()
+      with:
+        name: playwright-report-${{ matrix.browser }}-${{ matrix.node-version }}
+        path: playwright-report/
+        retention-days: 30
+    
+    - name: Upload AI reports
+      uses: actions/upload-artifact@v4
+      if: always()
+      with:
+        name: ai-reports-${{ matrix.browser }}-${{ matrix.node-version }}
+        path: ai-reports/
+        retention-days: 30
+
+  ai-analysis:
+    needs: test
+    runs-on: ubuntu-latest
+    if: always()
+    
+    steps:
+    - uses: actions/checkout@v4
+    
+    - name: Setup Node.js
+      uses: actions/setup-node@v4
+      with:
+        node-version: '20.x'
+        cache: 'npm'
+    
+    - name: Install dependencies
+      run: npm ci
+    
+    - name: Download test results
+      uses: actions/download-artifact@v4
+      with:
+        pattern: playwright-report-*
+        merge-multiple: true
+        path: ./test-results
+    
+    - name: Download AI reports
+      uses: actions/download-artifact@v4
+      with:
+        pattern: ai-reports-*
+        merge-multiple: true
+        path: ./ai-reports
+    
+    - name: Run AI analysis
+      run: npm run ai:heal
+      env:
+        OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+        CLAUDE_API_KEY: ${{ secrets.CLAUDE_API_KEY }}
+    
+    - name: Generate summary report
+      run: |
+        echo "## AI Automation Framework Test Results" >> $GITHUB_STEP_SUMMARY
+        echo "### Test Execution Summary" >> $GITHUB_STEP_SUMMARY
+        if [ -f "ai-reports/summary.json" ]; then
+          node -e "
+            const summary = require('./ai-reports/summary.json');
+            console.log(\`- Total Tests: \${summary.totalTests}\`);
+            console.log(\`- Passed: \${summary.passed}\`);
+            console.log(\`- Failed: \${summary.failed}\`);
+            console.log(\`- Pass Rate: \${summary.passRate}%\`);
+          " >> $GITHUB_STEP_SUMMARY
+        fi
+        echo "### AI Insights" >> $GITHUB_STEP_SUMMARY
+        if [ -f "ai-reports/insights.md" ]; then
+          cat ai-reports/insights.md >> $GITHUB_STEP_SUMMARY
+        fi
+
+  security-scan:
+    runs-on: ubuntu-latest
+    steps:
+    - uses: actions/checkout@v4
+    
+    - name: Run Trivy vulnerability scanner
+      uses: aquasecurity/trivy-action@master
+      with:
+        scan-type: 'fs'
+        scan-ref: '.'
+        format: 'sarif'
+        output: 'trivy-results.sarif'
+    
+    - name: Upload Trivy scan results
+      uses: github/codeql-action/upload-sarif@v3
+      with:
+        sarif_file: 'trivy-results.sarif'
+
+  performance-test:
+    runs-on: ubuntu-latest
+    if: github.event_name == 'schedule' || contains(github.event.head_commit.message, '[perf]')
+    
+    steps:
+    - uses: actions/checkout@v4
+    
+    - name: Setup Node.js
+      uses: actions/setup-node@v4
+      with:
+        node-version: '20.x'
+        cache: 'npm'
+    
+    - name: Install dependencies
+      run: npm ci
+    
+    - name: Install Playwright
+      run: npx playwright install chromium
+    
+    - name: Run performance tests
+      run: npx playwright test --grep="@performance"
+      env:
+        CI: true
+        PERFORMANCE_MODE: true
+    
+    - name: Upload performance results
+      uses: actions/upload-artifact@v4
+      with:
+        name: performance-results
+        path: performance-results/
+
+  deploy-reports:
+    needs: [test, ai-analysis]
+    runs-on: ubuntu-latest
+    if: github.ref == 'refs/heads/main'
+    
+    steps:
+    - uses: actions/checkout@v4
+    
+    - name: Download all artifacts
+      uses: actions/download-artifact@v4
+    
+    - name: Setup Pages
+      uses: actions/configure-pages@v4
+    
+    - name: Build report site
+      run: |
+        mkdir -p public
+        cp -r playwright-report-*/* public/ 2>/dev/null || true
+        cp -r ai-reports-*/* public/ai/ 2>/dev/null || true
+        echo "<h1>AI Automation Framework Reports</h1>" > public/index.html
+        echo "<a href='index.html'>Test Report</a><br>" >> public/index.html
+        echo "<a href='ai/'>AI Analysis</a>" >> public/index.html
+    
+    - name: Upload to Pages
+      uses: actions/upload-pages-artifact@v3
+      with:
+        path: public
+    
+    - name: Deploy to Pages
+      uses: actions/deploy-pages@v4
+
+  notify:
+    needs: [test, ai-analysis]
+    runs-on: ubuntu-latest
+    if: always()
+    
+    steps:
+    - name: Notify Slack
+      if: env.SLACK_WEBHOOK_URL != ''
+      uses: 8398a7/action-slack@v3
+      with:
+        status: ${{ job.status }}
+        text: |
+          AI Automation Framework CI Results:
+          - Tests: ${{ needs.test.result }}
+          - AI Analysis: ${{ needs.ai-analysis.result }}
+          - Branch: ${{ github.ref_name }}
+          - Commit: ${{ github.sha }}
+      env:
+        SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
