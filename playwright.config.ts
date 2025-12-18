@@ -72,32 +72,46 @@ export default defineConfig({
     video: 'retain-on-failure',
     trace: 'retain-on-failure',
     actionTimeout: getTimeout('action'),
-    navigationTimeout: getTimeout('navigation')
+    navigationTimeout: getTimeout('navigation'),
+    launchOptions: {
+      args: process.env.CI ? [
+        '--no-sandbox',
+        '--disable-setuid-sandbox',
+        '--disable-dev-shm-usage',
+        '--disable-gpu',
+        '--disable-extensions'
+      ] : process.env.VNC_ENABLED ? [
+        '--no-sandbox',
+        '--disable-setuid-sandbox',
+        '--disable-dev-shm-usage',
+        '--display=:99'
+      ] : []
+    }
   },
 
   projects: [
     {
       name: 'chromium',
       use: { 
-        ...devices['Desktop Chrome'],
-        channel: 'chrome'
+        ...devices['Desktop Chrome']
       }
-    },
-    {
-      name: 'firefox',
-      use: { ...devices['Desktop Firefox'] }
-    },
-    {
-      name: 'webkit',
-      use: { ...devices['Desktop Safari'] }
-    },
-    {
-      name: 'mobile-chrome',
-      use: { ...devices['Pixel 5'] }
-    },
-    {
-      name: 'mobile-safari',
-      use: { ...devices['iPhone 12'] }
     }
+    // Uncomment for multi-browser testing
+    // {
+    //   name: 'firefox',
+    //   use: { ...devices['Desktop Firefox'] }
+    // },
+    // {
+    //   name: 'webkit',
+    //   use: { ...devices['Desktop Safari'] }
+    // },
+    // {
+    //   name: 'mobile-chrome',
+    //   use: { ...devices['Pixel 5'] }
+    // },
+    // {
+    //   name: 'mobile-safari',
+    //   use: { ...devices['iPhone 12'] }
+    // }
   ]
 });

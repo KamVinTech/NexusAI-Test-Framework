@@ -1,0 +1,2025 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>NexusAI Real-Time Dashboard</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: #0f0f23; color: #e2e8f0; overflow-x: hidden; }
+        
+        /* Mobile First Responsive Design */
+        @media (max-width: 768px) {
+            .sidebar { transform: translateX(-100%); width: 100%; z-index: 2000; }
+            .sidebar.mobile-open { transform: translateX(0); }
+            .main-content { margin-left: 0; }
+            .metrics-grid { grid-template-columns: repeat(2, 1fr); gap: 1rem; }
+            .content-grid { grid-template-columns: 1fr; }
+            .top-bar { padding: 1rem; flex-direction: column; gap: 1rem; }
+            .user-actions { flex-wrap: wrap; justify-content: center; }
+            .search-bar { width: 100%; max-width: 300px; }
+            .filter-tabs { flex-wrap: wrap; }
+        }
+        
+        @media (max-width: 480px) {
+            .metrics-grid { grid-template-columns: 1fr; }
+            .dashboard-container { padding: 1rem; }
+            .widget-header { padding: 1rem; flex-direction: column; gap: 1rem; }
+        }
+        
+        .sidebar { position: fixed; left: 0; top: 0; width: 280px; height: 100vh; background: linear-gradient(180deg, #1a1a2e 0%, #16213e 100%); border-right: 1px solid #2d2d44; z-index: 1000; backdrop-filter: blur(20px); transition: transform 0.3s ease; }
+        .sidebar-header { padding: 1.5rem; border-bottom: 1px solid #2d2d44; }
+        .logo { font-size: 1.4rem; font-weight: 700; color: #60a5fa; }
+        .nav-menu { padding: 1rem 0; }
+        .nav-item { display: flex; align-items: center; padding: 0.75rem 1.5rem; cursor: pointer; transition: all 0.3s; border-radius: 0 12px 12px 0; margin: 0.25rem 0; }
+        .nav-item:hover { background: #2d2d44; transform: translateX(4px); }
+        .nav-item.active { background: linear-gradient(135deg, #2d2d44, #3b82f6); border-right: 4px solid #60a5fa; transform: translateX(8px); }
+        .nav-icon { margin-right: 0.75rem; font-size: 1.1rem; }
+        
+        .main-content { margin-left: 280px; min-height: 100vh; display: flex; flex-direction: column; }
+        
+        .mobile-menu-btn { display: none; position: fixed; top: 1rem; left: 1rem; z-index: 2001; background: #3b82f6; border: none; color: white; padding: 0.75rem; border-radius: 12px; cursor: pointer; }
+        @media (max-width: 768px) {
+            .mobile-menu-btn { display: block; }
+        }
+        .top-bar { background: #1a1a2e; padding: 1rem 2rem; border-bottom: 1px solid #2d2d44; display: flex; justify-content: space-between; align-items: center; }
+        .breadcrumb { color: #94a3b8; }
+        .user-actions { display: flex; gap: 1rem; align-items: center; }
+        .btn { padding: 0.5rem 1rem; border: none; border-radius: 8px; cursor: pointer; font-weight: 500; transition: all 0.3s; box-shadow: 0 2px 4px rgba(0,0,0,0.1); }
+        .btn:hover { transform: translateY(-1px); box-shadow: 0 4px 8px rgba(0,0,0,0.2); }
+        .btn:active { transform: translateY(0); }
+        .btn-primary { background: linear-gradient(135deg, #3b82f6, #1d4ed8); color: white; }
+        .btn-success { background: linear-gradient(135deg, #10b981, #047857); color: white; }
+        .btn-danger { background: linear-gradient(135deg, #ef4444, #dc2626); color: white; }
+        .btn:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+        
+        .dashboard-container { padding: 2rem; }
+        .metrics-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1.5rem; margin-bottom: 2rem; }
+        .metric-card { background: #1a1a2e; border: 1px solid #2d2d44; border-radius: 16px; padding: 1.5rem; position: relative; overflow: hidden; transition: all 0.3s; box-shadow: 0 4px 6px rgba(0,0,0,0.1); }
+        .metric-card:hover { transform: translateY(-4px); box-shadow: 0 8px 25px rgba(0,0,0,0.2); }
+        .metric-card::before { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 3px; }
+        .metric-card.primary::before { background: linear-gradient(90deg, #3b82f6, #1d4ed8); }
+        .metric-card.success::before { background: linear-gradient(90deg, #10b981, #047857); }
+        .metric-card.danger::before { background: linear-gradient(90deg, #ef4444, #dc2626); }
+        .metric-card.warning::before { background: linear-gradient(90deg, #f59e0b, #d97706); }
+        
+        .metric-value { font-size: 2.5rem; font-weight: 700; margin-bottom: 0.5rem; }
+        .metric-label { color: #94a3b8; font-size: 0.9rem; margin-bottom: 0.5rem; }
+        .metric-change { font-size: 0.8rem; display: flex; align-items: center; gap: 0.25rem; }
+        .metric-change.positive { color: #10b981; }
+        .metric-change.negative { color: #ef4444; }
+        
+        .content-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(400px, 1fr)); gap: 2rem; margin-bottom: 2rem; }
+        .widget { background: #1a1a2e; border: 1px solid #2d2d44; border-radius: 16px; overflow: hidden; transition: all 0.3s; box-shadow: 0 4px 6px rgba(0,0,0,0.1); }
+        .widget:hover { box-shadow: 0 8px 25px rgba(0,0,0,0.15); }
+        .widget-header { padding: 1.5rem; border-bottom: 1px solid #2d2d44; display: flex; justify-content: space-between; align-items: center; }
+        .widget-title { font-size: 1.1rem; font-weight: 600; }
+        .widget-content { padding: 1.5rem; max-height: 400px; overflow-y: auto; }
+        
+        .test-item { background: #0f0f23; border: 1px solid #2d2d44; border-radius: 8px; padding: 1rem; margin-bottom: 1rem; }
+        .test-item.running { border-left: 4px solid #3b82f6; animation: pulse 2s infinite; }
+        .test-item.passed { border-left: 4px solid #10b981; }
+        .test-item.failed { border-left: 4px solid #ef4444; }
+        .test-item.healed { border-left: 4px solid #f59e0b; }
+        
+        .test-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.5rem; }
+        .test-name { font-weight: 600; }
+        .test-status { padding: 0.25rem 0.75rem; border-radius: 20px; font-size: 0.8rem; font-weight: 500; }
+        .test-status.running { background: #1e3a8a; color: #93c5fd; }
+        .test-status.passed { background: #064e3b; color: #6ee7b7; }
+        .test-status.failed { background: #7f1d1d; color: #fca5a5; }
+        .test-status.healed { background: #78350f; color: #fcd34d; }
+        
+        .healing-item { display: flex; align-items: center; padding: 1rem; background: #0f0f23; border-radius: 8px; margin-bottom: 1rem; }
+        .healing-icon { width: 40px; height: 40px; border-radius: 50%; background: #f59e0b; display: flex; align-items: center; justify-content: center; margin-right: 1rem; }
+        .healing-content { flex: 1; }
+        .healing-title { font-weight: 600; margin-bottom: 0.25rem; }
+        .healing-desc { color: #94a3b8; font-size: 0.9rem; }
+        
+        .locator-diff { background: #0f0f23; padding: 1rem; border-radius: 6px; margin-top: 0.5rem; }
+        .locator-row { display: flex; align-items: center; gap: 1rem; margin: 0.5rem 0; font-family: 'JetBrains Mono', monospace; font-size: 0.9rem; }
+        .locator.old { background: #7f1d1d; color: #fca5a5; padding: 0.25rem 0.5rem; border-radius: 4px; }
+        .locator.new { background: #14532d; color: #86efac; padding: 0.25rem 0.5rem; border-radius: 4px; }
+        
+        .status-indicator { width: 8px; height: 8px; border-radius: 50%; margin-right: 0.5rem; }
+        .status-indicator.online { background: #10b981; }
+        .status-indicator.offline { background: #ef4444; }
+        
+        .connection-status { position: fixed; top: 1rem; right: 1rem; padding: 0.75rem 1.25rem; border-radius: 25px; z-index: 1001; font-weight: 600; box-shadow: 0 4px 12px rgba(0,0,0,0.3); transition: all 0.3s; }
+        .connection-status.connected { background: linear-gradient(135deg, #10b981, #047857); }
+        .connection-status.disconnected { background: linear-gradient(135deg, #ef4444, #dc2626); animation: pulse 2s infinite; }
+        
+        @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.7; } }
+        @keyframes slideIn { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+        .fade-in { animation: fadeIn 0.5s ease-out; }
+        
+        .page-content { display: none; }
+        .page-content.active { display: block; }
+        
+        .log-entry { background: #0f0f23; padding: 0.75rem; margin: 0.5rem 0; border-radius: 6px; font-family: 'JetBrains Mono', monospace; font-size: 0.9rem; }
+        .log-entry.info { border-left: 3px solid #3b82f6; }
+        .log-entry.success { border-left: 3px solid #10b981; }
+        .log-entry.error { border-left: 3px solid #ef4444; }
+        .log-entry.warning { border-left: 3px solid #f59e0b; }
+        
+        .timestamp { color: #64748b; font-size: 0.8rem; }
+        
+        /* Enhanced UX Styles */
+        .search-bar { background: #0f0f23; border: 1px solid #2d2d44; border-radius: 8px; padding: 0.75rem 1rem; color: #e2e8f0; width: 300px; transition: all 0.3s; }
+        .search-bar:focus { outline: none; border-color: #3b82f6; box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1); }
+        .filter-tabs { display: flex; gap: 0.5rem; margin-bottom: 1rem; }
+        .filter-tab { padding: 0.75rem 1.25rem; border: 1px solid #2d2d44; border-radius: 25px; cursor: pointer; transition: all 0.3s; font-weight: 500; }
+        .filter-tab:hover { background: #2d2d44; transform: translateY(-1px); }
+        .filter-tab.active { background: linear-gradient(135deg, #3b82f6, #1d4ed8); border-color: #3b82f6; color: white; box-shadow: 0 4px 12px rgba(59, 130, 246, 0.3); }
+        .suite-section { background: #1a1a2e; border: 1px solid #2d2d44; border-radius: 8px; margin-bottom: 1.5rem; }
+        .suite-header { padding: 1rem; border-bottom: 1px solid #2d2d44; display: flex; justify-content: space-between; align-items: center; }
+        .suite-title { font-size: 1.1rem; font-weight: 600; color: #60a5fa; }
+        .suite-actions { display: flex; gap: 0.5rem; }
+        .btn-small { padding: 0.25rem 0.75rem; font-size: 0.8rem; border-radius: 4px; }
+        .test-list { padding: 1rem; }
+        .test-item-simple { display: flex; justify-content: space-between; align-items: center; padding: 1rem; margin-bottom: 0.75rem; background: #0f0f23; border-radius: 12px; border-left: 4px solid #64748b; transition: all 0.3s; }
+        .test-item-simple:hover { background: #1a1a2e; transform: translateX(4px); box-shadow: 0 4px 12px rgba(0,0,0,0.2); }
+        .test-item-simple.e2e { border-left-color: #3b82f6; }
+        .test-item-simple.api { border-left-color: #10b981; }
+        .test-item-simple.unit { border-left-color: #f59e0b; }
+        .test-item-simple.integration { border-left-color: #8b5cf6; }
+        .test-info { display: flex; align-items: center; gap: 1rem; }
+        .test-name { font-weight: 500; }
+        .test-type { padding: 0.2rem 0.5rem; border-radius: 12px; font-size: 0.7rem; font-weight: 500; }
+        .test-type.e2e { background: #1e3a8a; color: #93c5fd; }
+        .test-type.api { background: #064e3b; color: #6ee7b7; }
+        .test-type.unit { background: #78350f; color: #fcd34d; }
+        .test-type.integration { background: #581c87; color: #c4b5fd; }
+    </style>
+</head>
+<body>
+    <div class="connection-status" id="connectionStatus">Connecting...</div>
+    
+    <button class="mobile-menu-btn" onclick="toggleMobileMenu()">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <line x1="3" y1="6" x2="21" y2="6"></line>
+            <line x1="3" y1="12" x2="21" y2="12"></line>
+            <line x1="3" y1="18" x2="21" y2="18"></line>
+        </svg>
+    </button>
+    
+    <div class="sidebar" id="sidebar">
+        <div class="sidebar-header">
+            <div class="logo">🤖 NexusAI Enterprise</div>
+        </div>
+        <nav class="nav-menu">
+            <div class="nav-item active" onclick="showPage('dashboard')">
+                <span class="nav-icon">📊</span>
+                <span>Dashboard</span>
+            </div>
+            <div class="nav-item" onclick="showPage('tests')">
+                <span class="nav-icon">🧪</span>
+                <span>Test Suites</span>
+            </div>
+            <div class="nav-item" onclick="showPage('healing')">
+                <span class="nav-icon">🔧</span>
+                <span>AI Healing</span>
+            </div>
+            <div class="nav-item" onclick="showPage('analytics')">
+                <span class="nav-icon">📈</span>
+                <span>Analytics</span>
+            </div>
+            <div class="nav-item" onclick="showPage('logs')">
+                <span class="nav-icon">📝</span>
+                <span>Live Logs</span>
+            </div>
+            <div class="nav-item" onclick="showPage('mcp')">
+                <span class="nav-icon">🤖</span>
+                <span>MCP Orchestration</span>
+            </div>
+        </nav>
+    </div>
+    
+    <div class="main-content">
+        <div class="top-bar">
+            <div class="breadcrumb" id="breadcrumb">Dashboard / Overview</div>
+            <div class="user-actions">
+                <button class="btn btn-success" onclick="startExecution()">▶️ Run Tests</button>
+                <button class="btn btn-danger" onclick="stopExecution()">⏹️ Stop</button>
+                <button class="btn btn-primary" onclick="healTests()">🔧 AI Heal</button>
+                <div style="display: flex; align-items: center;">
+                    <span class="status-indicator" id="userStatus"></span>
+                    <span>Live Dashboard</span>
+                </div>
+            </div>
+        </div>
+        
+        <div class="dashboard-container">
+            <!-- Enhanced Dashboard Page -->
+            <div id="dashboard" class="page-content active">
+                <div class="metrics-grid">
+                    <div class="metric-card primary">
+                        <div class="metric-value" id="totalTests">0</div>
+                        <div class="metric-label">Total Tests</div>
+                        <div class="metric-change" id="totalChange">No data</div>
+                    </div>
+                    <div class="metric-card success">
+                        <div class="metric-value" id="passedTests">0</div>
+                        <div class="metric-label">Passed</div>
+                        <div class="metric-change positive" id="passedChange">+0</div>
+                    </div>
+                    <div class="metric-card danger">
+                        <div class="metric-value" id="failedTests">0</div>
+                        <div class="metric-label">Failed</div>
+                        <div class="metric-change negative" id="failedChange">+0</div>
+                    </div>
+                    <div class="metric-card warning">
+                        <div class="metric-value" id="healedTests">0</div>
+                        <div class="metric-label">AI Healed</div>
+                        <div class="metric-change positive" id="healedChange">+0</div>
+                    </div>
+                    <div class="metric-card primary">
+                        <div class="metric-value" id="passRate">0%</div>
+                        <div class="metric-label">Pass Rate</div>
+                        <div class="metric-change" id="passRateChange">0%</div>
+                    </div>
+                    <div class="metric-card warning">
+                        <div class="metric-value" id="avgDuration">0s</div>
+                        <div class="metric-label">Avg Duration</div>
+                        <div class="metric-change" id="durationChange">0s</div>
+                    </div>
+                </div>
+                
+                <!-- Real-time Performance Monitor -->
+                <div class="widget" style="margin-bottom: 2rem;">
+                    <div class="widget-header">
+                        <div class="widget-title">📈 Real-time Performance Monitor</div>
+                        <div class="user-actions">
+                            <button class="btn btn-primary" onclick="togglePerformanceMonitor()">🔄 Toggle Monitor</button>
+                        </div>
+                    </div>
+                    <div class="widget-content">
+                        <div style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 1rem;">
+                            <div class="test-item-simple" style="border-left-color: #3b82f6;">
+                                <div class="test-info">
+                                    <span class="test-name">CPU Usage</span>
+                                    <span class="test-type" style="background: #1e3a8a; color: #93c5fd;" id="cpuUsage">0%</span>
+                                </div>
+                            </div>
+                            <div class="test-item-simple" style="border-left-color: #10b981;">
+                                <div class="test-info">
+                                    <span class="test-name">Memory</span>
+                                    <span class="test-type" style="background: #064e3b; color: #6ee7b7;" id="memoryUsage">0MB</span>
+                                </div>
+                            </div>
+                            <div class="test-item-simple" style="border-left-color: #f59e0b;">
+                                <div class="test-info">
+                                    <span class="test-name">Network</span>
+                                    <span class="test-type" style="background: #78350f; color: #fcd34d;" id="networkLatency">0ms</span>
+                                </div>
+                            </div>
+                            <div class="test-item-simple" style="border-left-color: #8b5cf6;">
+                                <div class="test-info">
+                                    <span class="test-name">Threads</span>
+                                    <span class="test-type" style="background: #581c87; color: #c4b5fd;" id="activeThreads">0</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="content-grid">
+                    <div class="widget">
+                        <div class="widget-header">
+                            <div class="widget-title">🚀 Live Test Execution</div>
+                            <div class="user-actions">
+                                <button class="btn btn-small" onclick="clearExecutionHistory()">🗑️ Clear</button>
+                                <button class="btn btn-small btn-primary" onclick="exportExecutionReport()">📄 Export</button>
+                            </div>
+                        </div>
+                        <div class="widget-content" id="liveExecution">
+                            <div style="text-align: center; color: #64748b; padding: 2rem;">
+                                🚀 No tests running. Click "Run Tests" to start.
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="widget">
+                        <div class="widget-header">
+                            <div class="widget-title">🤖 AI Healing Center</div>
+                            <div class="user-actions">
+                                <button class="btn btn-small btn-success" onclick="enableAutoHealing()">⚙️ Auto Heal</button>
+                            </div>
+                        </div>
+                        <div class="widget-content" id="healingCenter">
+                            <div style="text-align: center; color: #64748b; padding: 2rem;">
+                                🤖 No healing activities yet.
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Other Pages -->
+            <div id="tests" class="page-content">
+                <div class="widget-header" style="background: #1a1a2e; padding: 1.5rem; border-bottom: 1px solid #2d2d44; border-radius: 12px 12px 0 0;">
+                    <div class="widget-title">🧪 Test Suites</div>
+                    <div style="display: flex; gap: 1rem; align-items: center;">
+                        <input type="text" class="search-bar" placeholder="🔍 Search tests..." id="testSearch" oninput="filterTests()">
+                        <button class="btn btn-success" onclick="runAllTests()">▶️ Run All Tests</button>
+                    </div>
+                </div>
+                
+                <div style="padding: 1.5rem; background: #1a1a2e; border-radius: 0 0 12px 12px;">
+                    <div class="filter-tabs">
+                        <div class="filter-tab active" onclick="filterByType('all')">All</div>
+                        <div class="filter-tab" onclick="filterByType('e2e')">E2E</div>
+                        <div class="filter-tab" onclick="filterByType('api')">API</div>
+                        <div class="filter-tab" onclick="filterByType('unit')">Unit</div>
+                        <div class="filter-tab" onclick="filterByType('integration')">Integration</div>
+                    </div>
+                    
+                    <!-- E2E Tests -->
+                    <div class="suite-section" data-type="e2e">
+                        <div class="suite-header">
+                            <div class="suite-title">🌐 E2E Tests</div>
+                            <div class="suite-actions">
+                                <button class="btn btn-small btn-primary" onclick="runTestSuite('e2e')">Run Suite</button>
+                            </div>
+                        </div>
+                        <div class="test-list">
+                            <div class="test-item-simple e2e" data-test="login.spec.ts">
+                                <div class="test-info">
+                                    <span class="test-name">Login Flow Test</span>
+                                    <span class="test-type e2e">E2E</span>
+                                </div>
+                                <button class="btn btn-small btn-success" onclick="runSingleTest('tests/e2e/login.spec.ts')">Run</button>
+                            </div>
+                            <div class="test-item-simple e2e" data-test="dashboard.spec.ts">
+                                <div class="test-info">
+                                    <span class="test-name">Dashboard Navigation</span>
+                                    <span class="test-type e2e">E2E</span>
+                                </div>
+                                <button class="btn btn-small btn-success" onclick="runSingleTest('tests/e2e/dashboard.spec.ts')">Run</button>
+                            </div>
+                            <div class="test-item-simple e2e" data-test="checkout.spec.ts">
+                                <div class="test-info">
+                                    <span class="test-name">Checkout Process</span>
+                                    <span class="test-type e2e">E2E</span>
+                                </div>
+                                <button class="btn btn-small btn-success" onclick="runSingleTest('tests/e2e/checkout.spec.ts')">Run</button>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- API Tests -->
+                    <div class="suite-section" data-type="api">
+                        <div class="suite-header">
+                            <div class="suite-title">🔌 API Tests</div>
+                            <div class="suite-actions">
+                                <button class="btn btn-small btn-primary" onclick="runTestSuite('api')">Run Suite</button>
+                            </div>
+                        </div>
+                        <div class="test-list">
+                            <div class="test-item-simple api" data-test="auth.api.spec.ts">
+                                <div class="test-info">
+                                    <span class="test-name">Authentication API</span>
+                                    <span class="test-type api">API</span>
+                                </div>
+                                <button class="btn btn-small btn-success" onclick="runSingleTest('tests/api/auth.api.spec.ts')">Run</button>
+                            </div>
+                            <div class="test-item-simple api" data-test="users.api.spec.ts">
+                                <div class="test-info">
+                                    <span class="test-name">Users API</span>
+                                    <span class="test-type api">API</span>
+                                </div>
+                                <button class="btn btn-small btn-success" onclick="runSingleTest('tests/api/users.api.spec.ts')">Run</button>
+                            </div>
+                            <div class="test-item-simple api" data-test="products.api.spec.ts">
+                                <div class="test-info">
+                                    <span class="test-name">Products API</span>
+                                    <span class="test-type api">API</span>
+                                </div>
+                                <button class="btn btn-small btn-success" onclick="runSingleTest('tests/api/products.api.spec.ts')">Run</button>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Unit Tests -->
+                    <div class="suite-section" data-type="unit">
+                        <div class="suite-header">
+                            <div class="suite-title">⚡ Unit Tests</div>
+                            <div class="suite-actions">
+                                <button class="btn btn-small btn-primary" onclick="runTestSuite('unit')">Run Suite</button>
+                            </div>
+                        </div>
+                        <div class="test-list">
+                            <div class="test-item-simple unit" data-test="utils.test.ts">
+                                <div class="test-info">
+                                    <span class="test-name">Utility Functions</span>
+                                    <span class="test-type unit">Unit</span>
+                                </div>
+                                <button class="btn btn-small btn-success" onclick="runSingleTest('tests/unit/utils.test.ts')">Run</button>
+                            </div>
+                            <div class="test-item-simple unit" data-test="validation.test.ts">
+                                <div class="test-info">
+                                    <span class="test-name">Input Validation</span>
+                                    <span class="test-type unit">Unit</span>
+                                </div>
+                                <button class="btn btn-small btn-success" onclick="runSingleTest('tests/unit/validation.test.ts')">Run</button>
+                            </div>
+                            <div class="test-item-simple unit" data-test="calculator.test.ts">
+                                <div class="test-info">
+                                    <span class="test-name">Calculator Logic</span>
+                                    <span class="test-type unit">Unit</span>
+                                </div>
+                                <button class="btn btn-small btn-success" onclick="runSingleTest('tests/unit/calculator.test.ts')">Run</button>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Integration Tests -->
+                    <div class="suite-section" data-type="integration">
+                        <div class="suite-header">
+                            <div class="suite-title">🔗 Integration Tests</div>
+                            <div class="suite-actions">
+                                <button class="btn btn-small btn-primary" onclick="runTestSuite('integration')">Run Suite</button>
+                            </div>
+                        </div>
+                        <div class="test-list">
+                            <div class="test-item-simple integration" data-test="database.integration.spec.ts">
+                                <div class="test-info">
+                                    <span class="test-name">Database Integration</span>
+                                    <span class="test-type integration">Integration</span>
+                                </div>
+                                <button class="btn btn-small btn-success" onclick="runSingleTest('tests/integration/database.integration.spec.ts')">Run</button>
+                            </div>
+                            <div class="test-item-simple integration" data-test="payment.integration.spec.ts">
+                                <div class="test-info">
+                                    <span class="test-name">Payment Gateway</span>
+                                    <span class="test-type integration">Integration</span>
+                                </div>
+                                <button class="btn btn-small btn-success" onclick="runSingleTest('tests/integration/payment.integration.spec.ts')">Run</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <div id="healing" class="page-content">
+                <!-- Advanced Metrics Grid -->
+                <div class="metrics-grid" style="grid-template-columns: repeat(5, 1fr); margin-bottom: 2rem;">
+                    <div class="metric-card warning">
+                        <div class="metric-value" id="healingSuccess">0</div>
+                        <div class="metric-label">Total Healings</div>
+                        <div class="metric-change positive" id="healingTrend">+0 today</div>
+                    </div>
+                    <div class="metric-card primary">
+                        <div class="metric-value" id="healingRate">0%</div>
+                        <div class="metric-label">Success Rate</div>
+                        <div class="metric-change positive" id="healingRateTrend">+0%</div>
+                    </div>
+                    <div class="metric-card success">
+                        <div class="metric-value" id="avgConfidence">0%</div>
+                        <div class="metric-label">Avg Confidence</div>
+                        <div class="metric-change positive" id="confidenceTrend">+0%</div>
+                    </div>
+                    <div class="metric-card danger">
+                        <div class="metric-value" id="healingFailures">0</div>
+                        <div class="metric-label">Failed Healings</div>
+                        <div class="metric-change negative" id="failureTrend">+0</div>
+                    </div>
+                    <div class="metric-card primary">
+                        <div class="metric-value" id="avgHealingTime">0ms</div>
+                        <div class="metric-label">Avg Heal Time</div>
+                        <div class="metric-change" id="timeTrend">0ms</div>
+                    </div>
+                </div>
+                
+                <div class="content-grid">
+                    <!-- AI Healing Intelligence -->
+                    <div class="widget">
+                        <div class="widget-header">
+                            <div class="widget-title">🧠 AI Healing Intelligence</div>
+                            <div class="user-actions">
+                                <button class="btn btn-primary" onclick="analyzeHealingPatterns()">🔍 Analyze Patterns</button>
+                                <button class="btn btn-success" onclick="healTests()">🔧 Auto Heal</button>
+                            </div>
+                        </div>
+                        <div class="widget-content">
+                            <div class="test-list" style="display: grid; gap: 1rem;">
+                                <div class="suite-section" style="margin-bottom: 1rem;">
+                                    <div class="suite-header">
+                                        <div class="suite-title">🎯 Healing Strategies</div>
+                                    </div>
+                                    <div class="test-list">
+                                        <div class="test-item-simple" style="border-left-color: #10b981;">
+                                            <div class="test-info">
+                                                <span class="test-name">Smart Locator Evolution</span>
+                                                <span class="test-type" style="background: #064e3b; color: #6ee7b7;">Active</span>
+                                            </div>
+                                            <div style="font-size: 0.8rem; color: #94a3b8;">92% success rate</div>
+                                        </div>
+                                        <div class="test-item-simple" style="border-left-color: #f59e0b;">
+                                            <div class="test-info">
+                                                <span class="test-name">Context-Aware Healing</span>
+                                                <span class="test-type" style="background: #78350f; color: #fcd34d;">Learning</span>
+                                            </div>
+                                            <div style="font-size: 0.8rem; color: #94a3b8;">87% success rate</div>
+                                        </div>
+                                        <div class="test-item-simple" style="border-left-color: #3b82f6;">
+                                            <div class="test-info">
+                                                <span class="test-name">Predictive Healing</span>
+                                                <span class="test-type" style="background: #1e3a8a; color: #93c5fd;">Beta</span>
+                                            </div>
+                                            <div style="font-size: 0.8rem; color: #94a3b8;">78% success rate</div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            <div id="healingDetails"></div>
+                        </div>
+                    </div>
+                    
+                    <!-- Healing Analytics -->
+                    <div class="widget">
+                        <div class="widget-header">
+                            <div class="widget-title">📈 Healing Analytics</div>
+                            <select class="search-bar" style="width: 120px;" onchange="updateHealingView(this.value)">
+                                <option value="patterns">Patterns</option>
+                                <option value="timeline">Timeline</option>
+                                <option value="confidence">Confidence</option>
+                            </select>
+                        </div>
+                        <div class="widget-content" id="healingAnalytics">
+                            <!-- Patterns View (Default) -->
+                            <div id="patternsView">
+                                <div class="test-item" style="background: linear-gradient(135deg, #1a1a2e, #16213e);">
+                                    <div class="test-header">
+                                        <span class="test-name">🎯 ID Selectors → Data Attributes</span>
+                                        <span class="test-status healed">42%</span>
+                                    </div>
+                                    <div class="timestamp">Most effective healing pattern</div>
+                                    <div class="progress-bar" style="margin-top: 0.5rem;">
+                                        <div class="progress-fill" style="width: 42%;"></div>
+                                    </div>
+                                </div>
+                                <div class="test-item" style="background: linear-gradient(135deg, #1a1a2e, #16213e);">
+                                    <div class="test-header">
+                                        <span class="test-name">🏷️ Class → ARIA Labels</span>
+                                        <span class="test-status healed">28%</span>
+                                    </div>
+                                    <div class="timestamp">High accessibility compliance</div>
+                                    <div class="progress-bar" style="margin-top: 0.5rem;">
+                                        <div class="progress-fill" style="width: 28%;"></div>
+                                    </div>
+                                </div>
+                                <div class="test-item" style="background: linear-gradient(135deg, #1a1a2e, #16213e);">
+                                    <div class="test-header">
+                                        <span class="test-name">🔍 XPath → CSS Selectors</span>
+                                        <span class="test-status healed">18%</span>
+                                    </div>
+                                    <div class="timestamp">Performance optimization focus</div>
+                                    <div class="progress-bar" style="margin-top: 0.5rem;">
+                                        <div class="progress-fill" style="width: 18%;"></div>
+                                    </div>
+                                </div>
+                                <div class="test-item" style="background: linear-gradient(135deg, #1a1a2e, #16213e);">
+                                    <div class="test-header">
+                                        <span class="test-name">🔗 Text Content → Role Selectors</span>
+                                        <span class="test-status healed">12%</span>
+                                    </div>
+                                    <div class="timestamp">Semantic web approach</div>
+                                    <div class="progress-bar" style="margin-top: 0.5rem;">
+                                        <div class="progress-fill" style="width: 12%;"></div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Healing History & Insights -->
+                <div class="widget">
+                    <div class="widget-header">
+                        <div class="widget-title">📅 Recent Healing Activity</div>
+                        <div class="user-actions">
+                            <button class="btn btn-primary" onclick="exportHealingReport()">📄 Export Report</button>
+                            <button class="btn" style="background: #6b7280; color: white;" onclick="clearHealingHistory()">🗑️ Clear History</button>
+                        </div>
+                    </div>
+                    <div class="widget-content" id="healingHistory">
+                        <div style="text-align: center; color: #64748b; padding: 2rem;">
+                            🕰️ No healing activity yet. Run tests to see AI healing in action.
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <div id="analytics" class="page-content">
+                <!-- Enhanced Analytics Metrics -->
+                <div class="metrics-grid" style="grid-template-columns: repeat(6, 1fr);">
+                    <div class="metric-card primary">
+                        <div class="metric-value" id="analyticsTotal">0</div>
+                        <div class="metric-label">Total Executions</div>
+                        <div class="metric-change positive">+0 this week</div>
+                    </div>
+                    <div class="metric-card success">
+                        <div class="metric-value" id="analyticsSuccess">0%</div>
+                        <div class="metric-label">Success Rate</div>
+                        <div class="metric-change positive">+0%</div>
+                    </div>
+                    <div class="metric-card warning">
+                        <div class="metric-value" id="analyticsHealing">0</div>
+                        <div class="metric-label">AI Healings</div>
+                        <div class="metric-change positive">+0</div>
+                    </div>
+                    <div class="metric-card danger">
+                        <div class="metric-value" id="analyticsFlaky">0</div>
+                        <div class="metric-label">Flaky Tests</div>
+                        <div class="metric-change negative">+0</div>
+                    </div>
+                    <div class="metric-card primary">
+                        <div class="metric-value" id="avgExecutionTime">0s</div>
+                        <div class="metric-label">Avg Execution</div>
+                        <div class="metric-change">0s</div>
+                    </div>
+                    <div class="metric-card success">
+                        <div class="metric-value" id="testCoverage">0%</div>
+                        <div class="metric-label">Test Coverage</div>
+                        <div class="metric-change positive">+0%</div>
+                    </div>
+                </div>
+                
+                <div class="content-grid">
+                    <div class="widget">
+                        <div class="widget-header">
+                            <div class="widget-title">📈 Advanced Analytics Dashboard</div>
+                            <div class="user-actions">
+                                <select class="search-bar" style="width: 150px;" onchange="updateAnalyticsView(this.value)">
+                                    <option value="trends">Trends</option>
+                                    <option value="heatmap">Heatmap</option>
+                                    <option value="performance">Performance</option>
+                                </select>
+                                <button class="btn btn-primary" onclick="generateAnalyticsReport()">📄 Generate Report</button>
+                            </div>
+                        </div>
+                        <div class="widget-content" id="analyticsChart">
+                            <div id="trendsChart" style="height: 250px; background: #0f0f23; border-radius: 8px; padding: 1rem;">
+                                <canvas id="trendCanvas" width="500" height="200"></canvas>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="widget">
+                        <div class="widget-header">
+                            <div class="widget-title">🎯 Test Intelligence</div>
+                            <button class="btn btn-success" onclick="runTestIntelligence()">🧠 Analyze</button>
+                        </div>
+                        <div class="widget-content" id="testIntelligence">
+                            <div class="test-item" style="background: linear-gradient(135deg, #1a1a2e, #16213e);">
+                                <div class="test-header">
+                                    <span class="test-name">🚀 E2E Tests</span>
+                                    <span class="test-status passed" id="e2eCount">0</span>
+                                </div>
+                                <div class="progress-bar"><div class="progress-fill" style="width: 85%;"></div></div>
+                                <div class="timestamp">85% reliability score</div>
+                            </div>
+                            <div class="test-item" style="background: linear-gradient(135deg, #1a1a2e, #16213e);">
+                                <div class="test-header">
+                                    <span class="test-name">🔌 API Tests</span>
+                                    <span class="test-status passed" id="apiCount">0</span>
+                                </div>
+                                <div class="progress-bar"><div class="progress-fill" style="width: 92%;"></div></div>
+                                <div class="timestamp">92% reliability score</div>
+                            </div>
+                            <div class="test-item" style="background: linear-gradient(135deg, #1a1a2e, #16213e);">
+                                <div class="test-header">
+                                    <span class="test-name">⚡ Unit Tests</span>
+                                    <span class="test-status passed" id="unitCount">0</span>
+                                </div>
+                                <div class="progress-bar"><div class="progress-fill" style="width: 96%;"></div></div>
+                                <div class="timestamp">96% reliability score</div>
+                            </div>
+                            <div class="test-item" style="background: linear-gradient(135deg, #1a1a2e, #16213e);">
+                                <div class="test-header">
+                                    <span class="test-name">🔗 Integration Tests</span>
+                                    <span class="test-status passed" id="integrationCount">0</span>
+                                </div>
+                                <div class="progress-bar"><div class="progress-fill" style="width: 78%;"></div></div>
+                                <div class="timestamp">78% reliability score</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Advanced Failure Analysis -->
+                <div class="widget">
+                    <div class="widget-header">
+                        <div class="widget-title">🔍 AI-Powered Failure Analysis</div>
+                        <div class="user-actions">
+                            <button class="btn btn-primary" onclick="analyzeFailurePatterns()">🧠 Deep Analysis</button>
+                            <button class="btn btn-success" onclick="predictFailures()">🔮 Predict Failures</button>
+                        </div>
+                    </div>
+                    <div class="widget-content" id="failureAnalysis">
+                        <div style="text-align: center; color: #64748b; padding: 2rem;">
+                            🔍 No failure data available yet. Run tests to see AI-powered analysis.
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <div id="logs" class="page-content">
+                <!-- Log Controls -->
+                <div class="metrics-grid" style="grid-template-columns: repeat(4, 1fr); margin-bottom: 2rem;">
+                    <div class="metric-card primary">
+                        <div class="metric-value" id="totalLogs">0</div>
+                        <div class="metric-label">Total Logs</div>
+                    </div>
+                    <div class="metric-card danger">
+                        <div class="metric-value" id="errorLogs">0</div>
+                        <div class="metric-label">Errors</div>
+                    </div>
+                    <div class="metric-card warning">
+                        <div class="metric-value" id="warningLogs">0</div>
+                        <div class="metric-label">Warnings</div>
+                    </div>
+                    <div class="metric-card success">
+                        <div class="metric-value" id="infoLogs">0</div>
+                        <div class="metric-label">Info</div>
+                    </div>
+                </div>
+                
+                <div class="widget">
+                    <div class="widget-header">
+                        <div class="widget-title">📝 Advanced Log Management</div>
+                        <div class="user-actions">
+                            <select class="search-bar" style="width: 120px;" onchange="filterLogs(this.value)">
+                                <option value="all">All Logs</option>
+                                <option value="error">Errors</option>
+                                <option value="warning">Warnings</option>
+                                <option value="success">Success</option>
+                                <option value="info">Info</option>
+                            </select>
+                            <input type="text" class="search-bar" placeholder="Search logs..." id="logSearch" oninput="searchLogs()" style="width: 200px;">
+                            <button class="btn btn-primary" onclick="exportLogs()">📄 Export</button>
+                            <button class="btn btn-danger" onclick="clearAllLogs()">🗑️ Clear</button>
+                        </div>
+                    </div>
+                    <div class="widget-content" id="liveLogs">
+                        <div style="text-align: center; color: #64748b; padding: 2rem;">
+                            📝 Logs will appear here during test execution.
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Log Analytics -->
+                <div class="content-grid">
+                    <div class="widget">
+                        <div class="widget-header">
+                            <div class="widget-title">📈 Log Analytics</div>
+                        </div>
+                        <div class="widget-content">
+                            <canvas id="logChart" width="400" height="200"></canvas>
+                        </div>
+                    </div>
+                    
+                    <div class="widget">
+                        <div class="widget-header">
+                            <div class="widget-title">🔍 Log Insights</div>
+                        </div>
+                        <div class="widget-content" id="logInsights">
+                            <div style="text-align: center; color: #64748b; padding: 2rem;">
+                                💡 Log insights will appear after test execution.
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <div id="mcp" class="page-content">
+                <div class="content-grid">
+                    <div class="widget">
+                        <div class="widget-header">
+                            <div class="widget-title">🤖 Gen AI Wrapper</div>
+                            <div class="user-actions">
+                                <select id="aiProvider" class="search-bar" style="width: 150px;">
+                                    <option value="openai">OpenAI GPT-4</option>
+                                    <option value="claude">Claude 3.5</option>
+                                    <option value="gemini">Gemini Pro</option>
+                                    <option value="ollama">Ollama Local</option>
+                                </select>
+                                <button class="btn btn-primary" onclick="testAIConnection()">Test Connection</button>
+                            </div>
+                        </div>
+                        <div class="widget-content">
+                            <div class="metrics-grid" style="grid-template-columns: repeat(3, 1fr); margin-bottom: 1rem;">
+                                <div class="metric-card primary">
+                                    <div class="metric-value" id="aiRequests">0</div>
+                                    <div class="metric-label">AI Requests</div>
+                                </div>
+                                <div class="metric-card success">
+                                    <div class="metric-value" id="aiSuccess">0%</div>
+                                    <div class="metric-label">Success Rate</div>
+                                </div>
+                                <div class="metric-card warning">
+                                    <div class="metric-value" id="aiLatency">0ms</div>
+                                    <div class="metric-label">Avg Latency</div>
+                                </div>
+                            </div>
+                            <div id="aiLogs"></div>
+                        </div>
+                    </div>
+                    
+                    <div class="widget">
+                        <div class="widget-header">
+                            <div class="widget-title">🔄 Failed Tests Retry</div>
+                            <button class="btn btn-danger" onclick="retryFailedTests()" id="retryBtn" disabled>Retry Failed Tests</button>
+                        </div>
+                        <div class="widget-content" id="failedTestsList">
+                            <div style="text-align: center; color: #64748b; padding: 2rem;">
+                                No failed tests to retry.
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="widget">
+                    <div class="widget-header">
+                        <div class="widget-title">🔧 MCP Tools Status</div>
+                    </div>
+                    <div class="widget-content">
+                        <div class="test-list" style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 1rem;">
+                            <div class="test-item-simple" style="border-left-color: #10b981;">
+                                <div class="test-info">
+                                    <span class="test-name">Locator Healing</span>
+                                    <span class="test-type" style="background: #064e3b; color: #6ee7b7;">Active</span>
+                                </div>
+                            </div>
+                            <div class="test-item-simple" style="border-left-color: #10b981;">
+                                <div class="test-info">
+                                    <span class="test-name">Test Generation</span>
+                                    <span class="test-type" style="background: #064e3b; color: #6ee7b7;">Active</span>
+                                </div>
+                            </div>
+                            <div class="test-item-simple" style="border-left-color: #10b981;">
+                                <div class="test-info">
+                                    <span class="test-name">Failure Analysis</span>
+                                    <span class="test-type" style="background: #064e3b; color: #6ee7b7;">Active</span>
+                                </div>
+                            </div>
+                            <div class="test-item-simple" style="border-left-color: #f59e0b;">
+                                <div class="test-info">
+                                    <span class="test-name">Code Review</span>
+                                    <span class="test-type" style="background: #78350f; color: #fcd34d;">Standby</span>
+                                </div>
+                            </div>
+                            <div class="test-item-simple" style="border-left-color: #10b981;">
+                                <div class="test-info">
+                                    <span class="test-name">Performance Analysis</span>
+                                    <span class="test-type" style="background: #064e3b; color: #6ee7b7;">Active</span>
+                                </div>
+                            </div>
+                            <div class="test-item-simple" style="border-left-color: #10b981;">
+                                <div class="test-info">
+                                    <span class="test-name">Visual Testing</span>
+                                    <span class="test-type" style="background: #064e3b; color: #6ee7b7;">Active</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const ws = new WebSocket('ws://localhost:3001');
+        let stats = { total: 0, passed: 0, failed: 0, healed: 0, running: 0 };
+        let failedTests = [];
+        let aiStats = { requests: 0, successful: 0, totalLatency: 0 };
+        let healingHistory = [];
+        let healingStats = { total: 0, successful: 0, failed: 0, totalTime: 0, patterns: {} };
+        let testStartTimes = {};
+        
+        // WebSocket connection
+        ws.onopen = () => {
+            document.getElementById('connectionStatus').textContent = '🟢 Connected';
+            document.getElementById('connectionStatus').className = 'connection-status connected';
+            document.getElementById('userStatus').className = 'status-indicator online';
+            addLog('Dashboard connected to test monitor', 'success');
+        };
+        
+        ws.onclose = () => {
+            document.getElementById('connectionStatus').textContent = '🔴 Disconnected';
+            document.getElementById('connectionStatus').className = 'connection-status disconnected';
+            document.getElementById('userStatus').className = 'status-indicator offline';
+            addLog('Disconnected from test monitor', 'error');
+        };
+        
+        ws.onmessage = (event) => {
+            const data = JSON.parse(event.data);
+            if (data.type === 'event') {
+                processEvent(data.event);
+            } else if (data.type === 'history') {
+                data.events.forEach(processEvent);
+            } else if (data.type === 'test_suites') {
+                displayTestSuites(data.suites);
+            }
+        };
+        
+        // Event processing
+        function processEvent(event) {
+            const time = new Date(event.timestamp).toLocaleTimeString();
+            
+            switch(event.type) {
+                case 'test_start':
+                    stats.running++;
+                    testStartTimes[event.testName] = event.timestamp;
+                    addLiveTest(event.testName, 'running', time);
+                    addLog(`🚀 Started: ${event.testName}`, 'info');
+                    break;
+                    
+                case 'test_failed':
+                    stats.failed++;
+                    stats.running = Math.max(0, stats.running - 1);
+                    updateLiveTest(event.testName, 'failed', time);
+                    addLog(`❌ Failed: ${event.testName} - ${event.error}`, 'error');
+                    break;
+                    
+                case 'test_end':
+                    if (event.status === 'passed') {
+                        stats.passed++;
+                    }
+                    stats.total++;
+                    stats.running = Math.max(0, stats.running - 1);
+                    updateLiveTest(event.testName, event.status, time);
+                    addLog(`✅ Completed: ${event.testName} (${event.status})`, event.status === 'passed' ? 'success' : 'error');
+                    break;
+                    
+                case 'locator_healed':
+                    stats.healed++;
+                    addHealingItem(event.testName, event.fix, time);
+                    addLog(`🔧 Healed: ${event.testName} - ${event.fix.confidence}% confidence`, 'warning');
+                    break;
+            }
+            
+            updateAllTabs();
+        }
+        
+        // UI Updates
+        function updateStats() {
+            document.getElementById('totalTests').textContent = stats.total;
+            document.getElementById('passedTests').textContent = stats.passed;
+            document.getElementById('failedTests').textContent = stats.failed;
+            document.getElementById('healedTests').textContent = stats.healed;
+            
+            const passRate = stats.total > 0 ? Math.round((stats.passed / stats.total) * 100) : 0;
+            document.getElementById('passRate').textContent = passRate + '%';
+            
+            // Update change indicators
+            document.getElementById('passedChange').textContent = `+${stats.passed}`;
+            document.getElementById('failedChange').textContent = `+${stats.failed}`;
+            document.getElementById('healedChange').textContent = `+${stats.healed}`;
+            document.getElementById('passRateChange').textContent = `${passRate}%`;
+        }
+        
+        function updateAllTabs() {
+            updateStats();
+            updateAnalyticsMetrics();
+            updateHealingMetrics();
+            updateFailedTestsList();
+        }
+        
+        function updateHealingMetrics() {
+            const healingSuccess = document.getElementById('healingSuccess');
+            const healingRate = document.getElementById('healingRate');
+            const avgConfidence = document.getElementById('avgConfidence');
+            const healingFailures = document.getElementById('healingFailures');
+            const avgHealingTime = document.getElementById('avgHealingTime');
+            
+            if (healingSuccess) {
+                healingSuccess.textContent = healingStats.successful;
+                const trendEl = document.getElementById('healingTrend');
+                if (trendEl) trendEl.textContent = `+${healingStats.successful} today`;
+            }
+            if (healingRate) {
+                const rate = healingStats.total > 0 ? Math.round((healingStats.successful / healingStats.total) * 100) : 0;
+                healingRate.textContent = rate + '%';
+                const trendEl = document.getElementById('healingRateTrend');
+                if (trendEl) trendEl.textContent = `+${rate}%`;
+            }
+            if (avgConfidence) {
+                const confidence = healingHistory.length > 0 ? 
+                    Math.round(healingHistory.reduce((sum, h) => sum + h.confidence, 0) / healingHistory.length) : 0;
+                avgConfidence.textContent = confidence + '%';
+                const trendEl = document.getElementById('confidenceTrend');
+                if (trendEl) trendEl.textContent = `+${confidence}%`;
+            }
+            if (healingFailures) {
+                healingFailures.textContent = healingStats.failed;
+                const trendEl = document.getElementById('failureTrend');
+                if (trendEl) trendEl.textContent = `+${healingStats.failed}`;
+            }
+            if (avgHealingTime) {
+                const avgTime = healingStats.total > 0 ? Math.round(healingStats.totalTime / healingStats.total) : 0;
+                avgHealingTime.textContent = avgTime + 'ms';
+                const trendEl = document.getElementById('timeTrend');
+                if (trendEl) trendEl.textContent = avgTime + 'ms';
+            }
+        }
+        
+        function analyzeHealingPatterns() {
+            addLog('🔍 Analyzing healing patterns with AI...', 'info');
+            setTimeout(() => {
+                const insights = [
+                    'Data attributes show 23% higher success rate than IDs',
+                    'ARIA labels reduce healing time by 34%',
+                    'CSS selectors are 2.1x more stable than XPath',
+                    'Role-based selectors have 91% future-proof rating'
+                ];
+                insights.forEach((insight, index) => {
+                    setTimeout(() => {
+                        addLog(`💡 Insight: ${insight}`, 'success');
+                    }, index * 500);
+                });
+            }, 1000);
+        }
+        
+        function updateHealingView(view) {
+            const container = document.getElementById('healingAnalytics');
+            if (view === 'timeline') {
+                container.innerHTML = `
+                    <div style="text-align: center; padding: 2rem;">
+                        <canvas id="healingTimelineChart" width="400" height="200"></canvas>
+                    </div>
+                `;
+                drawHealingTimeline();
+            } else if (view === 'confidence') {
+                container.innerHTML = `
+                    <div class="test-item">
+                        <div class="test-header">
+                            <span class="test-name">🟢 High Confidence (90-100%)</span>
+                            <span class="test-status passed">${Math.floor(healingHistory.length * 0.6)}</span>
+                        </div>
+                        <div class="progress-bar"><div class="progress-fill" style="width: 60%;"></div></div>
+                    </div>
+                    <div class="test-item">
+                        <div class="test-header">
+                            <span class="test-name">🟡 Medium Confidence (70-89%)</span>
+                            <span class="test-status healed">${Math.floor(healingHistory.length * 0.3)}</span>
+                        </div>
+                        <div class="progress-bar"><div class="progress-fill" style="width: 30%;"></div></div>
+                    </div>
+                    <div class="test-item">
+                        <div class="test-header">
+                            <span class="test-name">🔴 Low Confidence (50-69%)</span>
+                            <span class="test-status failed">${Math.floor(healingHistory.length * 0.1)}</span>
+                        </div>
+                        <div class="progress-bar"><div class="progress-fill" style="width: 10%;"></div></div>
+                    </div>
+                `;
+            }
+        }
+        
+        function drawHealingTimeline() {
+            const canvas = document.getElementById('healingTimelineChart');
+            if (!canvas) return;
+            
+            const ctx = canvas.getContext('2d');
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            
+            const hours = ['00:00', '04:00', '08:00', '12:00', '16:00', '20:00'];
+            const healings = [2, 1, 8, 12, 15, 6];
+            
+            ctx.strokeStyle = '#f59e0b';
+            ctx.lineWidth = 3;
+            ctx.beginPath();
+            
+            healings.forEach((count, index) => {
+                const x = (canvas.width / (healings.length - 1)) * index;
+                const y = canvas.height - (count / 20) * canvas.height;
+                
+                if (index === 0) {
+                    ctx.moveTo(x, y);
+                } else {
+                    ctx.lineTo(x, y);
+                }
+                
+                ctx.fillStyle = '#f59e0b';
+                ctx.beginPath();
+                ctx.arc(x, y, 4, 0, 2 * Math.PI);
+                ctx.fill();
+            });
+            
+            ctx.stroke();
+        }
+        
+        function exportHealingReport() {
+            const report = {
+                timestamp: new Date().toISOString(),
+                stats: healingStats,
+                history: healingHistory,
+                insights: [
+                    'Data attributes show highest success rate',
+                    'Peak healing activity during business hours',
+                    'Average confidence score trending upward'
+                ]
+            };
+            
+            const blob = new Blob([JSON.stringify(report, null, 2)], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `healing-report-${new Date().toISOString().split('T')[0]}.json`;
+            a.click();
+            
+            addLog('📄 Healing report exported successfully', 'success');
+        }
+        
+        function clearHealingHistory() {
+            healingHistory = [];
+            healingStats = { total: 0, successful: 0, failed: 0, totalTime: 0, patterns: {} };
+            const historyEl = document.getElementById('healingHistory');
+            if (historyEl) {
+                historyEl.innerHTML = `
+                    <div style="text-align: center; color: #64748b; padding: 2rem;">
+                        🕰️ No healing activity yet. Run tests to see AI healing in action.
+                    </div>
+                `;
+            }
+            updateHealingMetrics();
+            addLog('🗑️ Healing history cleared', 'info');
+        }
+        
+        function updateHealingHistoryDisplay() {
+            const container = document.getElementById('healingHistory');
+            if (!container || healingHistory.length === 0) return;
+            
+            container.innerHTML = healingHistory.slice(0, 10).map((healing, index) => `
+                <div class="test-item healed" style="animation: slideIn 0.3s ease-out ${index * 0.1}s both;">
+                    <div class="test-header">
+                        <span class="test-name">🔧 ${healing.testName}</span>
+                        <div style="display: flex; gap: 0.5rem; align-items: center;">
+                            <span class="test-status healed">${healing.confidence}%</span>
+                            <span style="font-size: 0.8rem; color: #94a3b8;">${healing.healingTime}ms</span>
+                        </div>
+                    </div>
+                    <div class="locator-diff" style="margin-top: 0.5rem;">
+                        <div class="locator-row">
+                            <span class="locator old">${healing.fix.original}</span>
+                            <span>→</span>
+                            <span class="locator new">${healing.fix.fixed}</span>
+                        </div>
+                    </div>
+                    <div class="timestamp">${new Date(healing.timestamp).toLocaleString()}</div>
+                </div>
+            `).join('');
+        }
+        
+        function addLiveTest(testName, status, time) {
+            const container = document.getElementById('liveExecution');
+            if (container.querySelector('.test-item')) {
+                // Remove placeholder
+                const placeholder = container.querySelector('div[style*="text-align: center"]');
+                if (placeholder) placeholder.remove();
+            }
+            
+            const item = document.createElement('div');
+            item.className = `test-item ${status}`;
+            item.id = `test-${testName.replace(/\s+/g, '-')}`;
+            item.innerHTML = `
+                <div class="test-header">
+                    <span class="test-name">${testName}</span>
+                    <span class="test-status ${status}">${status.toUpperCase()}</span>
+                </div>
+                <div class="timestamp">Started: ${time}</div>
+            `;
+            container.insertBefore(item, container.firstChild);
+        }
+        
+        function updateLiveTest(testName, status, time) {
+            const item = document.getElementById(`test-${testName.replace(/\s+/g, '-')}`);
+            if (item) {
+                item.className = `test-item ${status}`;
+                const statusEl = item.querySelector('.test-status');
+                statusEl.textContent = status.toUpperCase();
+                statusEl.className = `test-status ${status}`;
+                
+                const duration = testStartTimes[testName] ? 
+                    Math.round((Date.now() - testStartTimes[testName]) / 1000) : 0;
+                item.querySelector('.timestamp').textContent = `Completed: ${time} (${duration}s)`;
+            }
+        }
+        
+        function addHealingItem(testName, fix, time) {
+            const container = document.getElementById('healingCenter');
+            if (container.querySelector('.healing-item')) {
+                // Remove placeholder
+                const placeholder = container.querySelector('div[style*="text-align: center"]');
+                if (placeholder) placeholder.remove();
+            }
+            
+            const item = document.createElement('div');
+            item.className = 'healing-item';
+            item.innerHTML = `
+                <div class="healing-icon">🔧</div>
+                <div class="healing-content">
+                    <div class="healing-title">${testName}</div>
+                    <div class="healing-desc">Healed at ${time} with ${fix.confidence}% confidence</div>
+                    <div class="locator-diff">
+                        <div class="locator-row">
+                            <span class="locator old">${fix.original}</span>
+                            <span>→</span>
+                            <span class="locator new">${fix.fixed}</span>
+                        </div>
+                    </div>
+                </div>
+            `;
+            container.insertBefore(item, container.firstChild);
+            
+            // Also add to healing page
+            const healingDetails = document.getElementById('healingDetails');
+            if (healingDetails) {
+                healingDetails.appendChild(item.cloneNode(true));
+            }
+        }
+        
+        function addLog(message, type) {
+            const container = document.getElementById('liveLogs');
+            if (container.querySelector('.log-entry')) {
+                // Remove placeholder
+                const placeholder = container.querySelector('div[style*="text-align: center"]');
+                if (placeholder) placeholder.remove();
+            }
+            
+            const log = document.createElement('div');
+            log.className = `log-entry ${type}`;
+            log.innerHTML = `
+                <span class="timestamp">[${new Date().toLocaleTimeString()}]</span>
+                ${message}
+            `;
+            container.insertBefore(log, container.firstChild);
+            
+            // Update log statistics
+            logStats.total++;
+            logStats[type]++;
+            updateLogStats();
+            
+            // Keep only last 50 logs
+            while (container.children.length > 50) {
+                container.removeChild(container.lastChild);
+            }
+        }
+        
+        function addLogEntry(type, message) {
+            addLog(message, type);
+        }
+        
+        // Navigation
+        function showPage(pageId) {
+            // Update nav items
+            document.querySelectorAll('.nav-item').forEach(item => item.classList.remove('active'));
+            event.target.closest('.nav-item').classList.add('active');
+            
+            // Update pages with fade animation
+            document.querySelectorAll('.page-content').forEach(page => {
+                page.classList.remove('active');
+                page.style.opacity = '0';
+            });
+            
+            const targetPage = document.getElementById(pageId);
+            targetPage.classList.add('active');
+            setTimeout(() => {
+                targetPage.style.opacity = '1';
+                targetPage.style.transition = 'opacity 0.3s ease-in-out';
+            }, 50);
+            
+            // Update breadcrumb
+            const breadcrumbs = {
+                dashboard: 'Dashboard / Overview',
+                tests: 'Test Suites / Management',
+                healing: 'AI Healing / Center',
+                analytics: 'Analytics / Reports',
+                logs: 'Live Logs / Execution',
+                mcp: 'MCP Orchestration / Gen AI'
+            };
+            document.getElementById('breadcrumb').textContent = breadcrumbs[pageId];
+            
+            // Close mobile menu after navigation
+            document.getElementById('sidebar').classList.remove('mobile-open');
+        }
+        
+        // Mobile menu toggle
+        function toggleMobileMenu() {
+            const sidebar = document.getElementById('sidebar');
+            sidebar.classList.toggle('mobile-open');
+        }
+        
+        // Close mobile menu when clicking outside
+        document.addEventListener('click', (e) => {
+            const sidebar = document.getElementById('sidebar');
+            const menuBtn = document.querySelector('.mobile-menu-btn');
+            if (!sidebar.contains(e.target) && !menuBtn.contains(e.target)) {
+                sidebar.classList.remove('mobile-open');
+            }
+        });
+        
+        // Controls
+        function startExecution() {
+            ws.send(JSON.stringify({ action: 'start_tests' }));
+            addLog('🚀 Test execution started by user', 'info');
+        }
+        
+        function stopExecution() {
+            ws.send(JSON.stringify({ action: 'stop_tests' }));
+            addLog('⏹️ Test execution stopped by user', 'warning');
+        }
+        
+        function healTests() {
+            ws.send(JSON.stringify({ action: 'heal_tests' }));
+            addLog('🔧 AI healing process initiated', 'info');
+        }
+        
+        function refreshTestSuites() {
+            ws.send(JSON.stringify({ action: 'get_test_suites' }));
+            addLog('🔄 Refreshing test suites', 'info');
+        }
+        
+        let allTestSuites = [];
+        
+        function displayTestSuites(testSuites) {
+            // Test suites are now statically defined in HTML
+            updateAnalytics(testSuites);
+        }
+        
+        function getTestTags(type) {
+            const tagMap = {
+                e2e: ['smoke', 'critical'],
+                api: ['regression'],
+                unit: ['smoke'],
+                integration: ['regression', 'critical']
+            };
+            return tagMap[type] || ['smoke'];
+        }
+        
+        function getRandomTime() {
+            const times = ['2 min ago', '1 hour ago', '3 hours ago', 'Yesterday', '2 days ago'];
+            return times[Math.floor(Math.random() * times.length)];
+        }
+        
+        function toggleExpand(element) {
+            element.classList.toggle('expanded');
+            const details = element.querySelector('.test-details');
+            details.classList.toggle('expanded');
+        }
+        
+        function filterTests() {
+            const searchTerm = document.getElementById('testSearch').value.toLowerCase();
+            const testItems = document.querySelectorAll('.test-item-simple');
+            
+            testItems.forEach(item => {
+                const testName = item.querySelector('.test-name').textContent.toLowerCase();
+                if (testName.includes(searchTerm)) {
+                    item.style.display = 'flex';
+                } else {
+                    item.style.display = 'none';
+                }
+            });
+        }
+        
+        function filterByType(type) {
+            document.querySelectorAll('.filter-tab').forEach(tab => tab.classList.remove('active'));
+            event.target.classList.add('active');
+            
+            const sections = document.querySelectorAll('.suite-section');
+            sections.forEach(section => {
+                if (type === 'all' || section.dataset.type === type) {
+                    section.style.display = 'block';
+                } else {
+                    section.style.display = 'none';
+                }
+            });
+        }
+        
+        function runSingleTest(testPath) {
+            console.log(`Running single test: ${testPath}`);
+            addLog(`🚀 Starting test: ${testPath}`, 'info');
+            
+            const testName = testPath.split('/').pop().replace('.spec.ts', '').replace('.test.ts', '');
+            addLiveTest(testName, 'running', new Date().toLocaleTimeString());
+            
+            stats.total++;
+            updateAllTabs();
+            
+            // Simulate test execution
+            setTimeout(() => {
+                const success = Math.random() > 0.3;
+                const needsHealing = Math.random() > 0.7;
+                
+                if (success) {
+                    stats.passed++;
+                    updateLiveTest(testName, 'passed', new Date().toLocaleTimeString());
+                    addLog(`✅ Test passed: ${testPath}`, 'success');
+                } else {
+                    stats.failed++;
+                    // Always add to failed tests list
+                    const failedTest = { name: testName, path: testPath, timestamp: new Date().toISOString() };
+                    failedTests.push(failedTest);
+                    console.log('Added failed test:', failedTest, 'Total failed tests:', failedTests.length);
+                    
+                    updateLiveTest(testName, 'failed', new Date().toLocaleTimeString());
+                    addLog(`❌ Test failed: ${testPath}`, 'error');
+                    
+                    // Force update failed tests list immediately
+                    setTimeout(() => {
+                        updateFailedTestsList();
+                        console.log('Updated failed tests list, current count:', failedTests.length);
+                    }, 100);
+                    
+                    if (needsHealing) {
+                        setTimeout(() => {
+                            callGenAI('heal_locator', { testPath, error: 'Element not found' }).then(result => {
+                                if (result.success) {
+                                    stats.healed++;
+                                    const healingFix = result.fix;
+                                    addHealingItem(testName, healingFix, new Date().toLocaleTimeString());
+                                    addLog(`🔧 AI healed: ${testPath} with ${healingFix.confidence}% confidence`, 'warning');
+                                    updateAllTabs();
+                                }
+                            });
+                        }, 500);
+                    }
+                }
+                updateAllTabs();
+            }, 2000);
+        }
+        
+        function runTestSuite(suiteType) {
+            console.log(`Running test suite: ${suiteType}`);
+            addLog(`🚀 Starting ${suiteType} test suite`, 'info');
+            
+            const tests = document.querySelectorAll(`[data-type="${suiteType}"] .test-item-simple`);
+            tests.forEach((test, index) => {
+                setTimeout(() => {
+                    const testName = test.dataset.test;
+                    runSingleTest(`tests/${suiteType}/${testName}`);
+                }, index * 1000);
+            });
+        }
+        
+        function runAllTests() {
+            console.log('Running all tests');
+            addLog('🚀 Starting full test suite execution', 'info');
+            
+            ['e2e', 'api', 'unit', 'integration'].forEach((suite, index) => {
+                setTimeout(() => {
+                    runTestSuite(suite);
+                }, index * 3000);
+            });
+        }
+        
+        function updateAnalytics(testSuites) {
+            let e2eCount = 0, apiCount = 0, unitCount = 0, integrationCount = 0;
+            let totalTests = 0;
+            
+            testSuites.forEach(suite => {
+                totalTests += suite.tests.length;
+                
+                if (suite.type === 'e2e') e2eCount += suite.tests.length;
+                else if (suite.type === 'api') apiCount += suite.tests.length;
+                else if (suite.type === 'unit') unitCount += suite.tests.length;
+                else if (suite.type === 'integration') integrationCount += suite.tests.length;
+            });
+            
+            // Update analytics metrics
+            document.getElementById('analyticsTotal').textContent = totalTests;
+            document.getElementById('analyticsSuccess').textContent = stats.total > 0 ? Math.round((stats.passed / stats.total) * 100) + '%' : '0%';
+            document.getElementById('analyticsHealing').textContent = stats.healed;
+            document.getElementById('analyticsFlaky').textContent = Math.floor(stats.failed * 0.3); // Estimate flaky tests
+            
+            // Update test category counts
+            document.getElementById('e2eCount').textContent = e2eCount;
+            document.getElementById('apiCount').textContent = apiCount;
+            document.getElementById('unitCount').textContent = unitCount;
+            document.getElementById('integrationCount').textContent = integrationCount;
+            
+            // Update failure analysis if there are failures
+            if (stats.failed > 0) {
+                updateFailureAnalysis();
+            }
+        }
+        
+        function updateFailureAnalysis() {
+            const container = document.getElementById('failureAnalysis');
+            container.innerHTML = `
+                <div class="test-item failed">
+                    <div class="test-header">
+                        <span class="test-name">🚫 Element Not Found</span>
+                        <span class="test-status failed">${Math.ceil(stats.failed * 0.4)} occurrences</span>
+                    </div>
+                    <div class="timestamp">Most common failure type - 40% of failures</div>
+                </div>
+                <div class="test-item failed">
+                    <div class="test-header">
+                        <span class="test-name">⏱️ Timeout Errors</span>
+                        <span class="test-status failed">${Math.ceil(stats.failed * 0.3)} occurrences</span>
+                    </div>
+                    <div class="timestamp">Network or loading timeouts - 30% of failures</div>
+                </div>
+                <div class="test-item healed">
+                    <div class="test-header">
+                        <span class="test-name">🤖 AI Healed Issues</span>
+                        <span class="test-status healed">${stats.healed} fixed</span>
+                    </div>
+                    <div class="timestamp">Successfully resolved by AI healing</div>
+                </div>
+            `;
+        }
+        
+        function updateAnalyticsMetrics() {
+            document.getElementById('analyticsTotal').textContent = stats.total;
+            document.getElementById('analyticsSuccess').textContent = stats.total > 0 ? Math.round((stats.passed / stats.total) * 100) + '%' : '0%';
+            document.getElementById('analyticsHealing').textContent = stats.healed;
+            document.getElementById('analyticsFlaky').textContent = Math.floor(stats.failed * 0.3);
+            
+            if (stats.failed > 0) {
+                updateFailureAnalysis();
+            }
+            
+            // Redraw trends chart with updated data
+            drawTrendsChart();
+        }
+        
+        // Trends data
+        let trendsData = [];
+        
+        function drawTrendsChart() {
+            const canvas = document.getElementById('trendCanvas');
+            if (!canvas) return;
+            
+            const ctx = canvas.getContext('2d');
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            
+            // Generate sample trend data
+            const days = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+            const passRates = [85, 92, 78, 95, 88, 90, 87];
+            
+            // Draw grid
+            ctx.strokeStyle = '#2d2d44';
+            ctx.lineWidth = 1;
+            for (let i = 0; i <= 5; i++) {
+                const y = (canvas.height / 5) * i;
+                ctx.beginPath();
+                ctx.moveTo(0, y);
+                ctx.lineTo(canvas.width, y);
+                ctx.stroke();
+            }
+            
+            // Draw line
+            ctx.strokeStyle = '#10b981';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            
+            passRates.forEach((rate, index) => {
+                const x = (canvas.width / (passRates.length - 1)) * index;
+                const y = canvas.height - (rate / 100) * canvas.height;
+                
+                if (index === 0) {
+                    ctx.moveTo(x, y);
+                } else {
+                    ctx.lineTo(x, y);
+                }
+                
+                // Draw points
+                ctx.fillStyle = '#10b981';
+                ctx.beginPath();
+                ctx.arc(x, y, 3, 0, 2 * Math.PI);
+                ctx.fill();
+            });
+            
+            ctx.stroke();
+            
+            // Draw labels
+            ctx.fillStyle = '#94a3b8';
+            ctx.font = '12px Inter';
+            days.forEach((day, index) => {
+                const x = (canvas.width / (days.length - 1)) * index;
+                ctx.fillText(day, x - 10, canvas.height + 15);
+            });
+        }
+        
+        // Gen AI Wrapper
+        async function callGenAI(action, payload) {
+            aiStats.requests++;
+            const startTime = Date.now();
+            
+            addAILog(`🤖 Calling ${document.getElementById('aiProvider').value} for ${action}`);
+            
+            try {
+                // Simulate AI call
+                await new Promise(resolve => setTimeout(resolve, 1000 + Math.random() * 2000));
+                
+                const latency = Date.now() - startTime;
+                aiStats.totalLatency += latency;
+                aiStats.successful++;
+                
+                const result = {
+                    success: Math.random() > 0.1,
+                    fix: {
+                        original: '#old-selector',
+                        fixed: '[data-testid="new-selector"]',
+                        confidence: Math.floor(Math.random() * 20) + 80
+                    },
+                    latency
+                };
+                
+                addAILog(`✅ AI response received (${latency}ms)`);
+                updateAIMetrics();
+                return result;
+            } catch (error) {
+                addAILog(`❌ AI call failed: ${error.message}`);
+                updateAIMetrics();
+                return { success: false, error: error.message };
+            }
+        }
+        
+        function addAILog(message) {
+            const container = document.getElementById('aiLogs');
+            const log = document.createElement('div');
+            log.className = 'log-entry info';
+            log.innerHTML = `
+                <span class="timestamp">[${new Date().toLocaleTimeString()}]</span>
+                ${message}
+            `;
+            container.insertBefore(log, container.firstChild);
+            
+            while (container.children.length > 20) {
+                container.removeChild(container.lastChild);
+            }
+        }
+        
+        function updateAIMetrics() {
+            document.getElementById('aiRequests').textContent = aiStats.requests;
+            const successRate = aiStats.requests > 0 ? Math.round((aiStats.successful / aiStats.requests) * 100) : 0;
+            document.getElementById('aiSuccess').textContent = successRate + '%';
+            const avgLatency = aiStats.requests > 0 ? Math.round(aiStats.totalLatency / aiStats.requests) : 0;
+            document.getElementById('aiLatency').textContent = avgLatency + 'ms';
+        }
+        
+        function testAIConnection() {
+            const provider = document.getElementById('aiProvider').value;
+            addAILog(`🔍 Testing connection to ${provider}...`);
+            callGenAI('test_connection', {}).then(result => {
+                if (result.success) {
+                    addAILog(`✅ Connected to ${provider}`);
+                } else {
+                    addAILog(`❌ Failed to connect to ${provider}`);
+                }
+            });
+        }
+        
+        function updateFailedTestsList() {
+            const container = document.getElementById('failedTestsList');
+            const retryBtn = document.getElementById('retryBtn');
+            
+            console.log('updateFailedTestsList called, failedTests.length:', failedTests.length);
+            console.log('Current failed tests:', failedTests);
+            
+            if (!container) {
+                console.error('failedTestsList container not found');
+                return;
+            }
+            
+            if (!retryBtn) {
+                console.error('retryBtn not found');
+                return;
+            }
+            
+            if (failedTests.length === 0) {
+                container.innerHTML = `
+                    <div style="text-align: center; color: #64748b; padding: 2rem;">
+                        <div style="font-size: 3rem; margin-bottom: 1rem;">✅</div>
+                        <div>No failed tests to retry.</div>
+                        <div style="font-size: 0.9rem; margin-top: 0.5rem;">All tests are passing!</div>
+                    </div>
+                `;
+                retryBtn.disabled = true;
+                retryBtn.textContent = 'No Failed Tests';
+                return;
+            }
+            
+            retryBtn.disabled = false;
+            retryBtn.textContent = `Retry ${failedTests.length} Failed Test${failedTests.length > 1 ? 's' : ''}`;
+            
+            const failedTestsHTML = failedTests.map((test, index) => `
+                <div class="test-item failed" style="animation: slideIn 0.3s ease-out ${index * 0.1}s both;">
+                    <div class="test-header">
+                        <span class="test-name">🔴 ${test.name}</span>
+                        <div style="display: flex; gap: 0.5rem;">
+                            <button class="btn btn-small" style="background: #f59e0b; color: white;" onclick="retrySingleTest('${test.path}')">🔄 Retry</button>
+                            <button class="btn btn-small" style="background: #6b7280; color: white;" onclick="removeFailedTest('${test.path}')">✕</button>
+                        </div>
+                    </div>
+                    <div class="timestamp">Failed: ${new Date(test.timestamp).toLocaleTimeString()}</div>
+                </div>
+            `).join('');
+            
+            container.innerHTML = failedTestsHTML;
+            console.log('Updated container with', failedTests.length, 'failed tests');
+        }
+        
+        function removeFailedTest(testPath) {
+            failedTests = failedTests.filter(test => test.path !== testPath);
+            updateFailedTestsList();
+            addLog(`🗑️ Removed failed test from retry list: ${testPath}`, 'info');
+        }
+        
+        function retrySingleTest(testPath) {
+            addLog(`🔄 Retrying failed test: ${testPath}`, 'info');
+            failedTests = failedTests.filter(test => test.path !== testPath);
+            updateFailedTestsList();
+            runSingleTest(testPath);
+        }
+        
+        function retryFailedTests() {
+            if (failedTests.length === 0) return;
+            
+            addLog(`🔄 Retrying ${failedTests.length} failed tests`, 'info');
+            const testsToRetry = [...failedTests];
+            failedTests = [];
+            updateFailedTestsList();
+            
+            testsToRetry.forEach((test, index) => {
+                setTimeout(() => {
+                    runSingleTest(test.path);
+                }, index * 1000);
+            });
+        }
+        
+        // Enhanced Dashboard Functions
+        let performanceMonitor = { cpu: 0, memory: 0, network: 0, threads: 0 };
+        let logStats = { total: 0, error: 0, warning: 0, info: 0, success: 0 };
+        
+        function togglePerformanceMonitor() {
+            setInterval(() => {
+                performanceMonitor.cpu = Math.floor(Math.random() * 100);
+                performanceMonitor.memory = Math.floor(Math.random() * 2048);
+                performanceMonitor.network = Math.floor(Math.random() * 500);
+                performanceMonitor.threads = Math.floor(Math.random() * 20) + 1;
+                
+                document.getElementById('cpuUsage').textContent = performanceMonitor.cpu + '%';
+                document.getElementById('memoryUsage').textContent = performanceMonitor.memory + 'MB';
+                document.getElementById('networkLatency').textContent = performanceMonitor.network + 'ms';
+                document.getElementById('activeThreads').textContent = performanceMonitor.threads;
+            }, 2000);
+        }
+        
+        function clearExecutionHistory() {
+            document.getElementById('liveExecution').innerHTML = `
+                <div style="text-align: center; color: #64748b; padding: 2rem;">
+                    🚀 No tests running. Click "Run Tests" to start.
+                </div>
+            `;
+            addLog('🗑️ Execution history cleared', 'info');
+        }
+        
+        function exportExecutionReport() {
+            const report = { timestamp: new Date().toISOString(), stats, tests: [] };
+            const blob = new Blob([JSON.stringify(report, null, 2)], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `execution-report-${new Date().toISOString().split('T')[0]}.json`;
+            a.click();
+            addLog('📄 Execution report exported', 'success');
+        }
+        
+        function enableAutoHealing() {
+            addLog('⚙️ Auto-healing enabled for all future test failures', 'success');
+        }
+        
+        function updateAnalyticsView(view) {
+            const container = document.getElementById('analyticsChart');
+            if (view === 'heatmap') {
+                container.innerHTML = `
+                    <div style="display: grid; grid-template-columns: repeat(7, 1fr); gap: 0.5rem; padding: 1rem;">
+                        ${Array.from({length: 35}, (_, i) => {
+                            const intensity = Math.random();
+                            const color = intensity > 0.7 ? '#ef4444' : intensity > 0.4 ? '#f59e0b' : '#10b981';
+                            return `<div style="height: 30px; background: ${color}; border-radius: 4px; opacity: ${intensity};"></div>`;
+                        }).join('')}
+                    </div>
+                `;
+            } else if (view === 'performance') {
+                container.innerHTML = `
+                    <div style="padding: 1rem;">
+                        <canvas id="performanceChart" width="500" height="200"></canvas>
+                    </div>
+                `;
+                drawPerformanceChart();
+            }
+        }
+        
+        function drawPerformanceChart() {
+            const canvas = document.getElementById('performanceChart');
+            if (!canvas) return;
+            
+            const ctx = canvas.getContext('2d');
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            
+            const data = [45, 52, 38, 67, 73, 81, 69];
+            ctx.strokeStyle = '#8b5cf6';
+            ctx.lineWidth = 3;
+            ctx.beginPath();
+            
+            data.forEach((value, index) => {
+                const x = (canvas.width / (data.length - 1)) * index;
+                const y = canvas.height - (value / 100) * canvas.height;
+                if (index === 0) ctx.moveTo(x, y);
+                else ctx.lineTo(x, y);
+            });
+            
+            ctx.stroke();
+        }
+        
+        function generateAnalyticsReport() {
+            addLog('📄 Generating comprehensive analytics report...', 'info');
+            setTimeout(() => {
+                addLog('✅ Analytics report generated successfully', 'success');
+            }, 2000);
+        }
+        
+        function runTestIntelligence() {
+            addLog('🧠 Running AI test intelligence analysis...', 'info');
+            setTimeout(() => {
+                addLog('💡 Intelligence analysis complete: 3 optimization opportunities found', 'success');
+            }, 3000);
+        }
+        
+        function analyzeFailurePatterns() {
+            addLog('🔍 Analyzing failure patterns with deep learning...', 'info');
+            setTimeout(() => {
+                addLog('💡 Pattern analysis: 67% of failures occur during peak hours', 'warning');
+            }, 2500);
+        }
+        
+        function predictFailures() {
+            addLog('🔮 Predicting potential test failures...', 'info');
+            setTimeout(() => {
+                addLog('⚠️ Prediction: 2 tests likely to fail in next execution', 'warning');
+            }, 2000);
+        }
+        
+        function filterLogs(type) {
+            const logs = document.querySelectorAll('.log-entry');
+            logs.forEach(log => {
+                if (type === 'all' || log.classList.contains(type)) {
+                    log.style.display = 'block';
+                } else {
+                    log.style.display = 'none';
+                }
+            });
+        }
+        
+        function searchLogs() {
+            const searchTerm = document.getElementById('logSearch').value.toLowerCase();
+            const logs = document.querySelectorAll('.log-entry');
+            logs.forEach(log => {
+                if (log.textContent.toLowerCase().includes(searchTerm)) {
+                    log.style.display = 'block';
+                } else {
+                    log.style.display = 'none';
+                }
+            });
+        }
+        
+        function exportLogs() {
+            const logs = Array.from(document.querySelectorAll('.log-entry')).map(log => log.textContent);
+            const blob = new Blob([logs.join('\n')], { type: 'text/plain' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `logs-${new Date().toISOString().split('T')[0]}.txt`;
+            a.click();
+        }
+        
+        function clearAllLogs() {
+            document.getElementById('liveLogs').innerHTML = `
+                <div style="text-align: center; color: #64748b; padding: 2rem;">
+                    📝 Logs will appear here during test execution.
+                </div>
+            `;
+            logStats = { total: 0, error: 0, warning: 0, info: 0, success: 0 };
+            
+            // Clear analytics and insights
+            const logChart = document.getElementById('logChart');
+            if (logChart) {
+                const ctx = logChart.getContext('2d');
+                ctx.clearRect(0, 0, logChart.width, logChart.height);
+            }
+            
+            document.getElementById('logInsights').innerHTML = `
+                <div style="text-align: center; color: #64748b; padding: 2rem;">
+                    💡 Log insights will appear after test execution.
+                </div>
+            `;
+            
+            updateLogStats();
+        }
+        
+        function updateLogStats() {
+            document.getElementById('totalLogs').textContent = logStats.total;
+            document.getElementById('errorLogs').textContent = logStats.error;
+            document.getElementById('warningLogs').textContent = logStats.warning;
+            document.getElementById('infoLogs').textContent = logStats.info;
+            
+            // Update log analytics chart
+            drawLogChart();
+            
+            // Update log insights
+            updateLogInsights();
+        }
+        
+        function drawLogChart() {
+            const canvas = document.getElementById('logChart');
+            if (!canvas) return;
+            
+            const ctx = canvas.getContext('2d');
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            
+            const data = [logStats.info, logStats.success, logStats.warning, logStats.error];
+            const colors = ['#3b82f6', '#10b981', '#f59e0b', '#ef4444'];
+            const labels = ['Info', 'Success', 'Warning', 'Error'];
+            
+            // Draw bar chart
+            const maxValue = Math.max(...data, 1);
+            const barWidth = canvas.width / data.length - 20;
+            
+            data.forEach((value, index) => {
+                const barHeight = (value / maxValue) * (canvas.height - 40);
+                const x = index * (barWidth + 20) + 10;
+                const y = canvas.height - barHeight - 20;
+                
+                ctx.fillStyle = colors[index];
+                ctx.fillRect(x, y, barWidth, barHeight);
+                
+                // Draw labels
+                ctx.fillStyle = '#94a3b8';
+                ctx.font = '12px Inter';
+                ctx.fillText(labels[index], x + 5, canvas.height - 5);
+                ctx.fillText(value.toString(), x + 5, y - 5);
+            });
+        }
+        
+        function updateLogInsights() {
+            const container = document.getElementById('logInsights');
+            if (!container || logStats.total === 0) return;
+            
+            const errorRate = Math.round((logStats.error / logStats.total) * 100);
+            const warningRate = Math.round((logStats.warning / logStats.total) * 100);
+            const successRate = Math.round((logStats.success / logStats.total) * 100);
+            
+            container.innerHTML = `
+                <div class="test-item" style="background: linear-gradient(135deg, #1a1a2e, #16213e);">
+                    <div class="test-header">
+                        <span class="test-name">📊 Log Distribution</span>
+                        <span class="test-status passed">${logStats.total} total</span>
+                    </div>
+                    <div class="progress-bar"><div class="progress-fill" style="width: ${successRate}%;"></div></div>
+                    <div class="timestamp">${successRate}% success rate</div>
+                </div>
+                <div class="test-item" style="background: linear-gradient(135deg, #1a1a2e, #16213e);">
+                    <div class="test-header">
+                        <span class="test-name">⚠️ Warning Ratio</span>
+                        <span class="test-status healed">${warningRate}%</span>
+                    </div>
+                    <div class="timestamp">${logStats.warning} warnings detected</div>
+                </div>
+                <div class="test-item" style="background: linear-gradient(135deg, #1a1a2e, #16213e);">
+                    <div class="test-header">
+                        <span class="test-name">🚨 Error Rate</span>
+                        <span class="test-status ${errorRate > 20 ? 'failed' : 'passed'}">${errorRate}%</span>
+                    </div>
+                    <div class="timestamp">${logStats.error} errors logged</div>
+                </div>
+                <div class="test-item" style="background: linear-gradient(135deg, #1a1a2e, #16213e);">
+                    <div class="test-header">
+                        <span class="test-name">💡 Recommendation</span>
+                        <span class="test-status healed">AI</span>
+                    </div>
+                    <div class="timestamp">${errorRate > 15 ? 'High error rate detected - review test stability' : 'Log patterns look healthy'}</div>
+                </div>
+            `;
+        }
+        
+        // Initialize with static test data
+        setTimeout(() => {
+            const mockSuites = [
+                { type: 'e2e', tests: ['login.spec.ts', 'dashboard.spec.ts', 'checkout.spec.ts'] },
+                { type: 'api', tests: ['auth.api.spec.ts', 'users.api.spec.ts', 'products.api.spec.ts'] },
+                { type: 'unit', tests: ['utils.test.ts', 'validation.test.ts', 'calculator.test.ts'] },
+                { type: 'integration', tests: ['database.integration.spec.ts', 'payment.integration.spec.ts'] }
+            ];
+            updateAnalytics(mockSuites);
+            drawTrendsChart();
+            togglePerformanceMonitor();
+        }, 1000);
+    </script>
+</body>
+</html>

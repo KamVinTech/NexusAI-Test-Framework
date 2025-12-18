@@ -1,0 +1,29 @@
+FROM mcr.microsoft.com/playwright:v1.40.0-focal
+
+# Install VNC server
+RUN apt-get update && apt-get install -y \
+    x11vnc \
+    xvfb \
+    fluxbox \
+    && rm -rf /var/lib/apt/lists/*
+
+WORKDIR /app
+
+COPY package*.json ./
+RUN npm ci
+
+COPY . .
+RUN npx playwright install --with-deps
+
+# VNC setup
+ENV DISPLAY=:99
+ENV VNC_PORT=5900
+ENV VNC_RESOLUTION=1280x720x24
+
+# Start script
+COPY start-vnc.sh /start-vnc.sh
+RUN chmod +x /start-vnc.sh
+
+EXPOSE 5900
+
+CMD ["/start-vnc.sh"]

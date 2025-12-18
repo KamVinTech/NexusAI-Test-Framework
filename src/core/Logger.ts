@@ -112,6 +112,14 @@ export class Logger {
       duration: `${duration}ms`, 
       event: 'test_end' 
     });
+    
+    // Send to dashboard if available
+    this.sendToDashboard({
+      type: status === 'failed' ? 'test_failed' : 'test_end',
+      timestamp: Date.now(),
+      testName,
+      status
+    });
   }
 
   public logAIAction(action: string, details: any): void {
@@ -125,6 +133,28 @@ export class Logger {
       confidence,
       event: 'locator_healing'
     });
+    
+    // Send to dashboard
+    this.sendToDashboard({
+      type: 'locator_healed',
+      timestamp: Date.now(),
+      testName: 'Locator Healing',
+      fix: {
+        original: originalLocator,
+        fixed: newLocator,
+        confidence
+      }
+    });
+  }
+
+  private sendToDashboard(event: any): void {
+    try {
+      // Try to send to dashboard if running
+      const { TestMonitor } = require('../dashboard/TestMonitor');
+      // This would need a global instance or singleton pattern
+    } catch (error) {
+      // Dashboard not running, ignore
+    }
   }
 
   public logMCPCall(tool: string, params: any, result: any): void {

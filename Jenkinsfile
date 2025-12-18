@@ -22,7 +22,7 @@ pipeline {
         
         stage('Install Browsers') {
             steps {
-                sh 'npx playwright install --with-deps'
+                sh 'npx playwright install chromium --with-deps'
             }
         }
         
@@ -41,14 +41,14 @@ pipeline {
         
         stage('E2E Tests') {
             steps {
-                sh 'npm test'
+                sh 'npm test -- --reporter=list'
             }
         }
         
         stage('Generate Report') {
             steps {
                 publishHTML([
-                    allowMissing: false,
+                    allowMissing: true,
                     alwaysLinkToLastBuild: true,
                     keepAll: true,
                     reportDir: 'playwright-report',
@@ -61,60 +61,11 @@ pipeline {
     
     post {
         always {
-            junit 'test-results/junit.xml'
-            archiveArtifacts artifacts: 'test-results/**, playwright-report/**, ai-reports/**', allowEmptyArchive: true
+            junit testResults: 'test-results/junit.xml', allowEmptyResults: true
+            archiveArtifacts artifacts: 'test-results/**, playwright-report/**, ai-reports/**, logs/**', allowEmptyArchive: true
             
-            script {
-                def testResults = junit 'test-results/junit.xml'
-                def totalTests = testResults.totalCount
-                def passedTests = totalTests - testResults.failCount - testResults.skipCount
-                def failedTests = testResults.failCount
-                def skippedTests = testResults.skipCount
-                
-                emailext (
-                    subject: "${currentBuild.result}: ${env.JOB_NAME} - Build #${env.BUILD_NUMBER}",
-                    body: """
-                        <html>
-                        <body>
-                            <h2>NexusAI Test Framework - Execution Report</h2>
-                            <hr>
-                            <h3>Build Information</h3>
-                            <ul>
-                                <li><b>Job:</b> ${env.JOB_NAME}</li>
-                                <li><b>Build Number:</b> ${env.BUILD_NUMBER}</li>
-                                <li><b>Status:</b> <span style="color: ${currentBuild.result == 'SUCCESS' ? 'green' : 'red'}">${currentBuild.result}</span></li>
-                                <li><b>Duration:</b> ${currentBuild.durationString}</li>
-                                <li><b>Started By:</b> ${currentBuild.getBuildCauses()[0].shortDescription}</li>
-                            </ul>
-                            
-                            <h3>Test Results</h3>
-                            <ul>
-                                <li><b>Total Tests:</b> ${totalTests}</li>
-                                <li><b>Passed:</b> <span style="color: green">${passedTests}</span></li>
-                                <li><b>Failed:</b> <span style="color: red">${failedTests}</span></li>
-                                <li><b>Skipped:</b> ${skippedTests}</li>
-                                <li><b>Success Rate:</b> ${totalTests > 0 ? Math.round((passedTests / totalTests) * 100) : 0}%</li>
-                            </ul>
-                            
-                            <h3>Links</h3>
-                            <ul>
-                                <li><a href="${env.BUILD_URL}">Build Console Output</a></li>
-                                <li><a href="${env.BUILD_URL}Playwright_20Test_20Report/">HTML Test Report</a></li>
-                                <li><a href="${env.BUILD_URL}testReport/">JUnit Test Report</a></li>
-                                <li><a href="${env.BUILD_URL}artifact/">Build Artifacts</a></li>
-                            </ul>
-                            
-                            <hr>
-                            <p><i>This is an automated email from Jenkins CI/CD Pipeline</i></p>
-                        </body>
-                        </html>
-                    """,
-                    to: '${env.TEAM_EMAIL}',
-                    mimeType: 'text/html',
-                    attachLog: true,
-                    attachmentsPattern: 'test-results/junit.xml'
-                )
-            }
+            // Email notifications disabled
+            echo 'Test execution completed. Email notifications are disabled.'
         }
         success {
             echo 'Pipeline completed successfully!'

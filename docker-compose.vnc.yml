@@ -1,0 +1,33 @@
+version: '3.8'
+
+services:
+  nexusai-tests-vnc:
+    image: selenoid/vnc:chrome_78.0
+    ports:
+      - "4444:4444"
+      - "5900:5900"
+    environment:
+      - ENABLE_VNC=true
+      - VNC_NO_PASSWORD=1
+    volumes:
+      - ./:/workspace
+      - ./test-results:/workspace/test-results
+      - ./playwright-report:/workspace/playwright-report
+    working_dir: /workspace
+    command: >
+      sh -c "
+        npm ci &&
+        npx playwright install --with-deps &&
+        npm test
+      "
+
+  vnc-viewer:
+    image: theasp/novnc:latest
+    ports:
+      - "8080:8080"
+    environment:
+      - DISPLAY_WIDTH=1280
+      - DISPLAY_HEIGHT=720
+      - VNC_SERVER=nexusai-tests-vnc:5900
+    depends_on:
+      - nexusai-tests-vnc
