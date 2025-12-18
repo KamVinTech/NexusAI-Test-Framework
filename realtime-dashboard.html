@@ -191,6 +191,10 @@
                 <span class="nav-icon">🤖</span>
                 <span>MCP Orchestration</span>
             </div>
+            <div class="nav-item" onclick="showPage('codereview')">
+                <span class="nav-icon">🔍</span>
+                <span>Smart Code Review</span>
+            </div>
         </nav>
     </div>
     
@@ -885,6 +889,95 @@
                     </div>
                 </div>
             </div>
+            
+            <!-- Smart Code Review Page -->
+            <div id="codereview" class="page-content">
+                <!-- Code Review Metrics -->
+                <div class="metrics-grid" style="grid-template-columns: repeat(5, 1fr); margin-bottom: 2rem;">
+                    <div class="metric-card primary">
+                        <div class="metric-value" id="totalFiles">0</div>
+                        <div class="metric-label">Files Tracked</div>
+                        <div class="metric-change positive" id="filesChange">+0 today</div>
+                    </div>
+                    <div class="metric-card danger">
+                        <div class="metric-value" id="criticalIssues">0</div>
+                        <div class="metric-label">Critical Issues</div>
+                        <div class="metric-change negative" id="criticalChange">+0</div>
+                    </div>
+                    <div class="metric-card warning">
+                        <div class="metric-value" id="codeSmells">0</div>
+                        <div class="metric-label">Code Smells</div>
+                        <div class="metric-change negative" id="smellsChange">+0</div>
+                    </div>
+                    <div class="metric-card success">
+                        <div class="metric-value" id="codeQuality">0%</div>
+                        <div class="metric-label">Code Quality</div>
+                        <div class="metric-change positive" id="qualityChange">+0%</div>
+                    </div>
+                    <div class="metric-card primary">
+                        <div class="metric-value" id="testCoverage">0%</div>
+                        <div class="metric-label">Test Coverage</div>
+                        <div class="metric-change positive" id="coverageChange">+0%</div>
+                    </div>
+                </div>
+                
+                <div class="content-grid">
+                    <!-- File Changes Monitor -->
+                    <div class="widget">
+                        <div class="widget-header">
+                            <div class="widget-title">📁 Live File Monitor</div>
+                            <div class="user-actions">
+                                <button class="btn btn-success" onclick="startFileWatcher()">👁️ Start Watching</button>
+                                <button class="btn btn-danger" onclick="stopFileWatcher()">⏹️ Stop</button>
+                            </div>
+                        </div>
+                        <div class="widget-content" id="fileChanges">
+                            <div style="text-align: center; color: #64748b; padding: 2rem;">
+                                📁 File watcher not started. Click "Start Watching" to monitor changes.
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Review Queue -->
+                    <div class="widget">
+                        <div class="widget-header">
+                            <div class="widget-title">📋 Review Queue</div>
+                            <div class="user-actions">
+                                <button class="btn btn-primary" onclick="reviewAllFiles()">🔍 Review All</button>
+                                <button class="btn" style="background: #6b7280; color: white;" onclick="clearReviewQueue()">🗑️ Clear</button>
+                            </div>
+                        </div>
+                        <div class="widget-content" id="reviewQueue">
+                            <div style="text-align: center; color: #64748b; padding: 2rem;">
+                                📋 No files in review queue.
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Code Analysis Results -->
+                <div class="widget">
+                    <div class="widget-header">
+                        <div class="widget-title">🧠 AI Code Analysis Results</div>
+                        <div class="user-actions">
+                            <select class="search-bar" style="width: 150px;" onchange="filterCodeIssues(this.value)">
+                                <option value="all">All Issues</option>
+                                <option value="critical">Critical</option>
+                                <option value="high">High</option>
+                                <option value="medium">Medium</option>
+                                <option value="low">Low</option>
+                            </select>
+                            <input type="text" class="search-bar" placeholder="Search files..." id="codeSearch" oninput="searchCodeFiles()" style="width: 200px;">
+                            <button class="btn btn-primary" onclick="exportCodeReport()">📄 Export Report</button>
+                        </div>
+                    </div>
+                    <div class="widget-content" id="codeAnalysisResults">
+                        <div style="text-align: center; color: #64748b; padding: 2rem;">
+                            🧠 No code analysis results yet. Start file watcher to begin analysis.
+                        </div>
+                    </div>
+                </div>
+            </div>
         </div>
     </div>
 
@@ -895,6 +988,8 @@
         let aiStats = { requests: 0, successful: 0, totalLatency: 0 };
         let healingHistory = [];
         let healingStats = { total: 0, successful: 0, failed: 0, totalTime: 0, patterns: {} };
+        let codeReviewData = { files: [], issues: [], metrics: {} };
+        let fileWatcherActive = false;
         let testStartTimes = {};
         
         // WebSocket connection
@@ -1297,7 +1392,8 @@
                 healing: 'AI Healing / Center',
                 analytics: 'Analytics / Reports',
                 logs: 'Live Logs / Execution',
-                mcp: 'MCP Orchestration / Gen AI'
+                mcp: 'MCP Orchestration / Gen AI',
+                codereview: 'Smart Code Review / AI Analysis'
             };
             document.getElementById('breadcrumb').textContent = breadcrumbs[pageId];
             
@@ -2006,6 +2102,318 @@
                     <div class="timestamp">${errorRate > 15 ? 'High error rate detected - review test stability' : 'Log patterns look healthy'}</div>
                 </div>
             `;
+        }
+        
+        // Smart Code Review Functions
+        function startFileWatcher() {
+            if (fileWatcherActive) return;
+            
+            fileWatcherActive = true;
+            addLog('👁️ File watcher started - monitoring code changes', 'info');
+            
+            // Simulate file watching
+            setInterval(() => {
+                if (!fileWatcherActive) return;
+                
+                // Simulate random file changes
+                if (Math.random() > 0.7) {
+                    const files = ['tests/e2e/login.spec.ts', 'src/utils/helpers.ts', 'src/pages/LoginPage.ts', 'playwright.config.ts'];
+                    const file = files[Math.floor(Math.random() * files.length)];
+                    const changeType = Math.random() > 0.8 ? 'added' : 'modified';
+                    
+                    simulateFileChange(file, changeType);
+                }
+            }, 5000);
+            
+            updateFileChangesDisplay();
+        }
+        
+        function stopFileWatcher() {
+            fileWatcherActive = false;
+            addLog('⏹️ File watcher stopped', 'warning');
+        }
+        
+        function simulateFileChange(file, type) {
+            const change = {
+                file,
+                type,
+                timestamp: new Date().toISOString(),
+                size: Math.floor(Math.random() * 5000) + 1000
+            };
+            
+            // Add to review queue
+            if (!codeReviewData.files.find(f => f.file === file)) {
+                codeReviewData.files.push({ file, queued: true, reviewed: false });
+            }
+            
+            updateFileChangesDisplay();
+            updateReviewQueue();
+            
+            // Auto-review after 2 seconds
+            setTimeout(() => {
+                reviewFile(file);
+            }, 2000);
+            
+            addLog(`📁 File ${type}: ${file}`, 'info');
+        }
+        
+        function reviewFile(file) {
+            const issues = generateCodeIssues(file);
+            const metrics = generateCodeMetrics();
+            
+            const review = {
+                file,
+                issues,
+                metrics,
+                timestamp: new Date().toISOString()
+            };
+            
+            codeReviewData.issues.push(review);
+            
+            // Update file status
+            const fileObj = codeReviewData.files.find(f => f.file === file);
+            if (fileObj) {
+                fileObj.reviewed = true;
+                fileObj.queued = false;
+            }
+            
+            updateCodeAnalysisResults();
+            updateCodeReviewMetrics();
+            updateReviewQueue();
+            
+            addLog(`🔍 Code review completed for ${file}: ${issues.length} issues found`, issues.length > 0 ? 'warning' : 'success');
+        }
+        
+        function generateCodeIssues(file) {
+            const issueTypes = [
+                { severity: 'critical', category: 'Security', message: 'Potential SQL injection vulnerability' },
+                { severity: 'high', category: 'Performance', message: 'Inefficient database query' },
+                { severity: 'medium', category: 'Code Quality', message: 'Function complexity too high' },
+                { severity: 'low', category: 'Style', message: 'Missing JSDoc comments' },
+                { severity: 'info', category: 'Best Practice', message: 'Consider using async/await' }
+            ];
+            
+            const numIssues = Math.floor(Math.random() * 4);
+            const issues = [];
+            
+            for (let i = 0; i < numIssues; i++) {
+                const issue = issueTypes[Math.floor(Math.random() * issueTypes.length)];
+                issues.push({
+                    ...issue,
+                    line: Math.floor(Math.random() * 100) + 1,
+                    suggestion: 'AI-generated fix suggestion available'
+                });
+            }
+            
+            return issues;
+        }
+        
+        function generateCodeMetrics() {
+            return {
+                complexity: Math.floor(Math.random() * 30) + 70,
+                maintainability: Math.floor(Math.random() * 20) + 80,
+                testCoverage: Math.floor(Math.random() * 40) + 60,
+                codeSmells: Math.floor(Math.random() * 5)
+            };
+        }
+        
+        function updateFileChangesDisplay() {
+            const container = document.getElementById('fileChanges');
+            if (!fileWatcherActive) {
+                container.innerHTML = `
+                    <div style="text-align: center; color: #64748b; padding: 2rem;">
+                        📁 File watcher not started. Click "Start Watching" to monitor changes.
+                    </div>
+                `;
+                return;
+            }
+            
+            if (codeReviewData.files.length === 0) {
+                container.innerHTML = `
+                    <div style="text-align: center; color: #64748b; padding: 2rem;">
+                        👁️ Watching for file changes...
+                    </div>
+                `;
+                return;
+            }
+            
+            container.innerHTML = codeReviewData.files.slice(-10).map((file, index) => `
+                <div class="test-item-simple" style="border-left-color: ${file.reviewed ? '#10b981' : '#f59e0b'}; animation: slideIn 0.3s ease-out ${index * 0.1}s both;">
+                    <div class="test-info">
+                        <span class="test-name">📄 ${file.file}</span>
+                        <span class="test-type" style="background: ${file.reviewed ? '#064e3b' : '#78350f'}; color: ${file.reviewed ? '#6ee7b7' : '#fcd34d'};">
+                            ${file.reviewed ? 'Reviewed' : file.queued ? 'Queued' : 'Detected'}
+                        </span>
+                    </div>
+                </div>
+            `).join('');
+        }
+        
+        function updateReviewQueue() {
+            const container = document.getElementById('reviewQueue');
+            const queuedFiles = codeReviewData.files.filter(f => f.queued && !f.reviewed);
+            
+            if (queuedFiles.length === 0) {
+                container.innerHTML = `
+                    <div style="text-align: center; color: #64748b; padding: 2rem;">
+                        📋 No files in review queue.
+                    </div>
+                `;
+                return;
+            }
+            
+            container.innerHTML = queuedFiles.map((file, index) => `
+                <div class="test-item" style="animation: slideIn 0.3s ease-out ${index * 0.1}s both;">
+                    <div class="test-header">
+                        <span class="test-name">📋 ${file.file}</span>
+                        <button class="btn btn-small btn-primary" onclick="reviewFile('${file.file}')">Review Now</button>
+                    </div>
+                    <div class="timestamp">Waiting for review...</div>
+                </div>
+            `).join('');
+        }
+        
+        function updateCodeAnalysisResults() {
+            const container = document.getElementById('codeAnalysisResults');
+            
+            if (codeReviewData.issues.length === 0) {
+                container.innerHTML = `
+                    <div style="text-align: center; color: #64748b; padding: 2rem;">
+                        🧠 No code analysis results yet. Start file watcher to begin analysis.
+                    </div>
+                `;
+                return;
+            }
+            
+            container.innerHTML = codeReviewData.issues.slice(-10).map((review, index) => `
+                <div class="suite-section" style="animation: slideIn 0.3s ease-out ${index * 0.1}s both;">
+                    <div class="suite-header">
+                        <div class="suite-title">📄 ${review.file}</div>
+                        <div class="suite-actions">
+                            <span class="test-type" style="background: #1e3a8a; color: #93c5fd;">Quality: ${review.metrics.maintainability}%</span>
+                            <span class="test-type" style="background: ${review.issues.length > 3 ? '#7f1d1d' : '#064e3b'}; color: ${review.issues.length > 3 ? '#fca5a5' : '#6ee7b7'};">
+                                ${review.issues.length} Issues
+                            </span>
+                        </div>
+                    </div>
+                    <div class="test-list">
+                        ${review.issues.map(issue => `
+                            <div class="test-item-simple" style="border-left-color: ${getSeverityColor(issue.severity)};">
+                                <div class="test-info">
+                                    <span class="test-name">Line ${issue.line}: ${issue.message}</span>
+                                    <span class="test-type" style="background: ${getSeverityBg(issue.severity)}; color: ${getSeverityText(issue.severity)};">
+                                        ${issue.severity.toUpperCase()}
+                                    </span>
+                                </div>
+                            </div>
+                        `).join('')}
+                    </div>
+                </div>
+            `).join('');
+        }
+        
+        function getSeverityColor(severity) {
+            const colors = {
+                critical: '#dc2626',
+                high: '#ef4444',
+                medium: '#f59e0b',
+                low: '#3b82f6',
+                info: '#10b981'
+            };
+            return colors[severity] || '#64748b';
+        }
+        
+        function getSeverityBg(severity) {
+            const colors = {
+                critical: '#7f1d1d',
+                high: '#7f1d1d',
+                medium: '#78350f',
+                low: '#1e3a8a',
+                info: '#064e3b'
+            };
+            return colors[severity] || '#374151';
+        }
+        
+        function getSeverityText(severity) {
+            const colors = {
+                critical: '#fca5a5',
+                high: '#fca5a5',
+                medium: '#fcd34d',
+                low: '#93c5fd',
+                info: '#6ee7b7'
+            };
+            return colors[severity] || '#9ca3af';
+        }
+        
+        function updateCodeReviewMetrics() {
+            const totalFiles = codeReviewData.files.length;
+            const criticalIssues = codeReviewData.issues.reduce((sum, review) => 
+                sum + review.issues.filter(i => i.severity === 'critical').length, 0);
+            const totalSmells = codeReviewData.issues.reduce((sum, review) => 
+                sum + review.metrics.codeSmells, 0);
+            const avgQuality = codeReviewData.issues.length > 0 ? 
+                Math.round(codeReviewData.issues.reduce((sum, review) => 
+                    sum + review.metrics.maintainability, 0) / codeReviewData.issues.length) : 0;
+            const avgCoverage = codeReviewData.issues.length > 0 ? 
+                Math.round(codeReviewData.issues.reduce((sum, review) => 
+                    sum + review.metrics.testCoverage, 0) / codeReviewData.issues.length) : 0;
+            
+            document.getElementById('totalFiles').textContent = totalFiles;
+            document.getElementById('criticalIssues').textContent = criticalIssues;
+            document.getElementById('codeSmells').textContent = totalSmells;
+            document.getElementById('codeQuality').textContent = avgQuality + '%';
+            document.getElementById('testCoverage').textContent = avgCoverage + '%';
+        }
+        
+        function reviewAllFiles() {
+            const queuedFiles = codeReviewData.files.filter(f => f.queued && !f.reviewed);
+            queuedFiles.forEach((file, index) => {
+                setTimeout(() => {
+                    reviewFile(file.file);
+                }, index * 1000);
+            });
+            
+            if (queuedFiles.length > 0) {
+                addLog(`🔍 Starting review of ${queuedFiles.length} files`, 'info');
+            }
+        }
+        
+        function clearReviewQueue() {
+            codeReviewData.files = codeReviewData.files.filter(f => f.reviewed);
+            updateReviewQueue();
+            addLog('🗑️ Review queue cleared', 'info');
+        }
+        
+        function filterCodeIssues(severity) {
+            // Implementation for filtering issues by severity
+            updateCodeAnalysisResults();
+        }
+        
+        function searchCodeFiles() {
+            // Implementation for searching code files
+            updateCodeAnalysisResults();
+        }
+        
+        function exportCodeReport() {
+            const report = {
+                timestamp: new Date().toISOString(),
+                summary: {
+                    totalFiles: codeReviewData.files.length,
+                    totalIssues: codeReviewData.issues.reduce((sum, r) => sum + r.issues.length, 0),
+                    criticalIssues: codeReviewData.issues.reduce((sum, r) => 
+                        sum + r.issues.filter(i => i.severity === 'critical').length, 0)
+                },
+                files: codeReviewData.issues
+            };
+            
+            const blob = new Blob([JSON.stringify(report, null, 2)], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `code-review-report-${new Date().toISOString().split('T')[0]}.json`;
+            a.click();
+            
+            addLog('📄 Code review report exported', 'success');
         }
         
         // Initialize with static test data
