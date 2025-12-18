@@ -48,7 +48,7 @@ export class APITestHelper {
 
   async testCRUD(resource: string, createData: any, updateData: any) {
     // Create
-    const created = await this.client.post(`/${resource}`, createData);
+    const created = await this.client.post<{ id: string | number }>(`/${resource}`, createData);
     APIValidator.validateStatus(created, 201);
     const id = created.data.id;
 

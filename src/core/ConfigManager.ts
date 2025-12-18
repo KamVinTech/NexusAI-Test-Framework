@@ -52,7 +52,10 @@ const ConfigSchema = z.object({
   REPORT_DIR: z.string().default('reports'),
   SCREENSHOT_ON_FAILURE: z.string().transform(val => val === 'true').default('true'),
   VIDEO_ON_FAILURE: z.string().transform(val => val === 'true').default('true'),
-  TRACE_ON_FAILURE: z.string().transform(val => val === 'true').default('true')
+  TRACE_ON_FAILURE: z.string().transform(val => val === 'true').default('true'),
+  
+  LOCATOR_MAX_RETRIES: z.string().transform(Number).default('3'),
+  LOCATOR_RETRY_DELAY: z.string().transform(Number).default('1000')
 });
 
 type Config = z.infer<typeof ConfigSchema>;
@@ -118,8 +121,8 @@ export class ConfigManager {
     return process.env.CI ? 1 : this.config.WORKERS;
   }
 
-  public getWebServerConfig(): any {
-    return undefined; // Override in specific environments
+  public getWebServerConfig(): undefined {
+    return undefined; // Override in specific environments if needed
   }
 
   public getAIConfig() {
@@ -157,6 +160,13 @@ export class ConfigManager {
       screenshotOnFailure: this.config.SCREENSHOT_ON_FAILURE,
       videoOnFailure: this.config.VIDEO_ON_FAILURE,
       traceOnFailure: this.config.TRACE_ON_FAILURE
+    };
+  }
+
+  public getLocatorRetryConfig() {
+    return {
+      maxRetries: this.config.LOCATOR_MAX_RETRIES,
+      retryDelay: this.config.LOCATOR_RETRY_DELAY
     };
   }
 }
