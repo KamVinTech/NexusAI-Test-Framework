@@ -6,6 +6,7 @@ COPY package*.json ./
 RUN npm ci
 
 COPY . .
+COPY .env.example .env
 
 RUN npx playwright install --with-deps
 

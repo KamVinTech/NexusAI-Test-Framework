@@ -4,7 +4,7 @@
  * Purpose: WebSocket server implementing MCP for AI tool orchestration
  * Features:
  * - Real-time communication with external LLMs
- * - 8 specialized AI automation tools (run_test, heal_locator, etc.)
+ * - 9 specialized AI automation tools (run_test, heal_locator, etc.)
  * - Protocol-compliant message handling and error recovery
  * - Multi-client support with broadcast capabilities
  * 

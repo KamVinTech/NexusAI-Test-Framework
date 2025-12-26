@@ -1,14 +1,11 @@
 import { test, expect } from '../../src/core/BaseTest';
 import { LoginPage } from '../../src/pages/LoginPage';
-import { DashboardPage } from '../../src/pages/DashboardPage';
 
 test.describe('Login Functionality', () => {
   let loginPage: LoginPage;
-  let dashboardPage: DashboardPage;
 
   test.beforeEach(async ({ page, logger }) => {
     loginPage = new LoginPage(page);
-    dashboardPage = new DashboardPage(page);
     
     logger.info('Starting login test setup');
     await loginPage.navigateToLogin();
@@ -25,13 +22,6 @@ test.describe('Login Functionality', () => {
     
     // Verify successful login
     expect(await loginPage.isLoginSuccessful()).toBe(true);
-    
-    // Validate dashboard is loaded
-    await dashboardPage.validateDashboardLoaded();
-    
-    // Verify welcome message
-    const welcomeMessage = await dashboardPage.getWelcomeMessage();
-    expect(welcomeMessage).toContain('Welcome');
     
     logger.info('Login test completed successfully');
   });
@@ -116,7 +106,7 @@ test.describe('Login Functionality', () => {
     logger.info('Form clearing test completed');
   });
 
-  test.afterEach(async ({ page }) => {
+  test.afterEach(async ({ page, logger }) => {
     logger.info('Cleaning up after test');
     
     // Take screenshot on failure

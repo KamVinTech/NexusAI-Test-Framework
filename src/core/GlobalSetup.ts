@@ -29,6 +29,7 @@ async function globalSetup(config: FullConfig): Promise<void> {
       logger.info(`MCP Server started on port ${mcpConfig.serverPort}`);
     } catch (error) {
       logger.error('Failed to start MCP Server', error);
+      logger.warn('Tests will continue without MCP Server functionality');
     }
   }
 

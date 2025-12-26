@@ -34,8 +34,9 @@ export abstract class BasePage {
    */
   protected async getLocator(selector: string, description?: string): Promise<Locator> {
     const locator = this.page.locator(selector);
-    const maxRetries = 3;
-    const retryDelay = 1000;
+    const retryConfig = this.config.getLocatorRetryConfig();
+    const maxRetries = retryConfig.maxRetries;
+    const retryDelay = retryConfig.retryDelay;
     
     // Try with retries first
     for (let i = 0; i < maxRetries; i++) {
