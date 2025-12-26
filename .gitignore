@@ -2,17 +2,18 @@
 node_modules/
 package-lock.json
 
-# Test Results
+# Generated Files
 test-results/
 playwright-report/
 ai-reports/
 reports/
 recordings/
 screenshots/
-
-# Logs
 logs/
 *.log
+
+# AI Cache
+.healing-cache.json
 
 # Environment
 .env
@@ -32,9 +33,9 @@ build/
 .DS_Store
 Thumbs.db
 
-# Dashboard (removed)
-dashboard/
-
 # Temporary
 *.tmp
 *.temp
+
+# Backups
+*.backup.*

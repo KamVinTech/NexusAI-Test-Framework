@@ -40,12 +40,15 @@ export class LocatorHealer {
   private logger: Logger;
   private config: ConfigManager;
   private domAnalyzer: DOMAnalyzer;
+  private healingCache: Map<string, HealingResult> = new Map();
+  private healedLocators: Set<string> = new Set();
 
   constructor() {
     this.aiClient = new AIClient();
     this.logger = new Logger('LocatorHealer');
     this.config = ConfigManager.getInstance();
     this.domAnalyzer = new DOMAnalyzer();
+    this.loadHealingCache();
   }
 
   async healLocator(
@@ -53,6 +56,13 @@ export class LocatorHealer {
     originalLocator: string,
     elementDescription?: string
   ): Promise<HealingResult> {
+    // Check if already healed
+    if (this.healedLocators.has(originalLocator)) {
+      this.logger.debug(`Locator already healed: ${originalLocator}`);
+      const cached = this.healingCache.get(originalLocator);
+      if (cached) return cached;
+    }
+
     this.logger.info(`Attempting to heal locator: ${originalLocator}`);
 
     const strategies = await this.generateHealingStrategies(
@@ -89,9 +99,16 @@ export class LocatorHealer {
 
           this.logger.logLocatorHealing(originalLocator, strategy.selector, strategy.confidence);
           
+          // Cache the healing result
+          this.healingCache.set(originalLocator, result);
+          this.healedLocators.add(originalLocator);
+          
           // Update POM file if confidence is high enough
           if (strategy.confidence >= this.config.getAIConfig().confidenceThreshold) {
-            await this.updatePOMFile(originalLocator, strategy.selector);
+            const updated = await this.updatePOMFile(originalLocator, strategy.selector);
+            if (updated) {
+              this.saveHealingCache();
+            }
           }
 
           return result;
@@ -421,30 +438,35 @@ Respond with a JSON array of strategies:
     }
   }
 
-  private async updatePOMFile(originalLocator: string, newLocator: string): Promise<void> {
+  private async updatePOMFile(originalLocator: string, newLocator: string): Promise<boolean> {
     try {
       // Find POM files that might contain the locator
       const pomFiles = await this.findPOMFiles();
+      let updated = false;
       
       for (const pomFile of pomFiles) {
         const content = fs.readFileSync(pomFile, 'utf-8');
         
         if (content.includes(originalLocator)) {
+          // Create backup first
+          const backupPath = `${pomFile}.backup.${Date.now()}`;
+          fs.writeFileSync(backupPath, content);
+          
           const updatedContent = content.replace(
             new RegExp(originalLocator.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'g'),
             newLocator
           );
           
           fs.writeFileSync(pomFile, updatedContent);
-          this.logger.info(`Updated POM file: ${pomFile}`);
-          
-          // Create backup
-          const backupPath = `${pomFile}.backup.${Date.now()}`;
-          fs.writeFileSync(backupPath, content);
+          this.logger.info(`Updated POM file: ${pomFile} (${originalLocator} -> ${newLocator})`);
+          updated = true;
         }
       }
+      
+      return updated;
     } catch (error) {
       this.logger.error('Failed to update POM file', error);
+      return false;
     }
   }
 
@@ -479,5 +501,44 @@ Respond with a JSON array of strategies:
     }
     
     return files;
+  }
+
+  private loadHealingCache(): void {
+    try {
+      const cacheFile = path.join(process.cwd(), '.healing-cache.json');
+      if (fs.existsSync(cacheFile)) {
+        const data = JSON.parse(fs.readFileSync(cacheFile, 'utf-8'));
+        this.healingCache = new Map(data.cache || []);
+        this.healedLocators = new Set(data.healed || []);
+        this.logger.debug(`Loaded ${this.healedLocators.size} healed locators from cache`);
+      }
+    } catch (error) {
+      this.logger.debug('No healing cache found, starting fresh');
+    }
+  }
+
+  private saveHealingCache(): void {
+    try {
+      const cacheFile = path.join(process.cwd(), '.healing-cache.json');
+      const data = {
+        cache: Array.from(this.healingCache.entries()),
+        healed: Array.from(this.healedLocators),
+        lastUpdated: new Date().toISOString()
+      };
+      fs.writeFileSync(cacheFile, JSON.stringify(data, null, 2));
+      this.logger.debug('Healing cache saved');
+    } catch (error) {
+      this.logger.error('Failed to save healing cache', error);
+    }
+  }
+
+  clearCache(): void {
+    this.healingCache.clear();
+    this.healedLocators.clear();
+    const cacheFile = path.join(process.cwd(), '.healing-cache.json');
+    if (fs.existsSync(cacheFile)) {
+      fs.unlinkSync(cacheFile);
+    }
+    this.logger.info('Healing cache cleared');
   }
 }

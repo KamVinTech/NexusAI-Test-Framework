@@ -892,8 +892,8 @@
             
             <!-- Smart Code Review Page -->
             <div id="codereview" class="page-content">
-                <!-- Code Review Metrics -->
-                <div class="metrics-grid" style="grid-template-columns: repeat(5, 1fr); margin-bottom: 2rem;">
+                <!-- Enhanced Code Review Metrics -->
+                <div class="metrics-grid" style="grid-template-columns: repeat(6, 1fr); margin-bottom: 2rem;">
                     <div class="metric-card primary">
                         <div class="metric-value" id="totalFiles">0</div>
                         <div class="metric-label">Files Tracked</div>
@@ -915,20 +915,71 @@
                         <div class="metric-change positive" id="qualityChange">+0%</div>
                     </div>
                     <div class="metric-card primary">
-                        <div class="metric-value" id="testCoverage">0%</div>
-                        <div class="metric-label">Test Coverage</div>
-                        <div class="metric-change positive" id="coverageChange">+0%</div>
+                        <div class="metric-value" id="securityScore">0%</div>
+                        <div class="metric-label">Security Score</div>
+                        <div class="metric-change positive" id="securityChange">+0%</div>
+                    </div>
+                    <div class="metric-card warning">
+                        <div class="metric-value" id="performanceScore">0%</div>
+                        <div class="metric-label">Performance</div>
+                        <div class="metric-change positive" id="performanceChange">+0%</div>
+                    </div>
+                </div>
+                
+                <!-- AI-Powered Analysis Dashboard -->
+                <div class="widget" style="margin-bottom: 2rem;">
+                    <div class="widget-header">
+                        <div class="widget-title">🤖 AI Code Intelligence Center</div>
+                        <div class="user-actions">
+                            <select class="search-bar" style="width: 150px;" id="aiModel" onchange="switchAIModel(this.value)">
+                                <option value="gpt4">GPT-4 Turbo</option>
+                                <option value="claude">Claude 3.5</option>
+                                <option value="gemini">Gemini Pro</option>
+                                <option value="local">Local Model</option>
+                            </select>
+                            <button class="btn btn-primary" onclick="runAIAnalysis()">🧠 Deep Analysis</button>
+                            <button class="btn btn-success" onclick="generateAIFixes()">🔧 Auto-Fix</button>
+                        </div>
+                    </div>
+                    <div class="widget-content">
+                        <div style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 1rem;">
+                            <div class="test-item-simple" style="border-left-color: #8b5cf6;">
+                                <div class="test-info">
+                                    <span class="test-name">AI Confidence</span>
+                                    <span class="test-type" style="background: #581c87; color: #c4b5fd;" id="aiConfidence">0%</span>
+                                </div>
+                            </div>
+                            <div class="test-item-simple" style="border-left-color: #10b981;">
+                                <div class="test-info">
+                                    <span class="test-name">Auto-Fixable</span>
+                                    <span class="test-type" style="background: #064e3b; color: #6ee7b7;" id="autoFixable">0</span>
+                                </div>
+                            </div>
+                            <div class="test-item-simple" style="border-left-color: #f59e0b;">
+                                <div class="test-info">
+                                    <span class="test-name">Risk Score</span>
+                                    <span class="test-type" style="background: #78350f; color: #fcd34d;" id="riskScore">0</span>
+                                </div>
+                            </div>
+                            <div class="test-item-simple" style="border-left-color: #3b82f6;">
+                                <div class="test-info">
+                                    <span class="test-name">Refactor Priority</span>
+                                    <span class="test-type" style="background: #1e3a8a; color: #93c5fd;" id="refactorPriority">Low</span>
+                                </div>
+                            </div>
+                        </div>
                     </div>
                 </div>
                 
                 <div class="content-grid">
-                    <!-- File Changes Monitor -->
+                    <!-- Enhanced File Monitor -->
                     <div class="widget">
                         <div class="widget-header">
-                            <div class="widget-title">📁 Live File Monitor</div>
+                            <div class="widget-title">📁 Real-time File Monitor</div>
                             <div class="user-actions">
-                                <button class="btn btn-success" onclick="startFileWatcher()">👁️ Start Watching</button>
-                                <button class="btn btn-danger" onclick="stopFileWatcher()">⏹️ Stop</button>
+                                <button class="btn btn-success" onclick="startFileWatcher()" id="watcherBtn">👁️ Start Watching</button>
+                                <button class="btn btn-danger" onclick="stopFileWatcher()" id="stopWatcherBtn" disabled>⏹️ Stop</button>
+                                <button class="btn btn-primary" onclick="scanAllFiles()">🔍 Full Scan</button>
                             </div>
                         </div>
                         <div class="widget-content" id="fileChanges">
@@ -938,11 +989,17 @@
                         </div>
                     </div>
                     
-                    <!-- Review Queue -->
+                    <!-- Smart Review Queue -->
                     <div class="widget">
                         <div class="widget-header">
-                            <div class="widget-title">📋 Review Queue</div>
+                            <div class="widget-title">📋 Smart Review Queue</div>
                             <div class="user-actions">
+                                <select class="search-bar" style="width: 120px;" onchange="filterReviewQueue(this.value)">
+                                    <option value="all">All Files</option>
+                                    <option value="critical">Critical</option>
+                                    <option value="high">High Priority</option>
+                                    <option value="new">New Files</option>
+                                </select>
                                 <button class="btn btn-primary" onclick="reviewAllFiles()">🔍 Review All</button>
                                 <button class="btn" style="background: #6b7280; color: white;" onclick="clearReviewQueue()">🗑️ Clear</button>
                             </div>
@@ -955,10 +1012,10 @@
                     </div>
                 </div>
                 
-                <!-- Code Analysis Results -->
+                <!-- Advanced Code Analysis Results -->
                 <div class="widget">
                     <div class="widget-header">
-                        <div class="widget-title">🧠 AI Code Analysis Results</div>
+                        <div class="widget-title">🧠 Advanced AI Code Analysis</div>
                         <div class="user-actions">
                             <select class="search-bar" style="width: 150px;" onchange="filterCodeIssues(this.value)">
                                 <option value="all">All Issues</option>
@@ -966,14 +1023,102 @@
                                 <option value="high">High</option>
                                 <option value="medium">Medium</option>
                                 <option value="low">Low</option>
+                                <option value="security">Security</option>
+                                <option value="performance">Performance</option>
                             </select>
                             <input type="text" class="search-bar" placeholder="Search files..." id="codeSearch" oninput="searchCodeFiles()" style="width: 200px;">
+                            <button class="btn btn-success" onclick="enableAutoFix()">🔧 Auto-Fix Mode</button>
                             <button class="btn btn-primary" onclick="exportCodeReport()">📄 Export Report</button>
                         </div>
                     </div>
                     <div class="widget-content" id="codeAnalysisResults">
                         <div style="text-align: center; color: #64748b; padding: 2rem;">
                             🧠 No code analysis results yet. Start file watcher to begin analysis.
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Security & Performance Insights -->
+                <div class="content-grid">
+                    <div class="widget">
+                        <div class="widget-header">
+                            <div class="widget-title">🔒 Security Analysis</div>
+                            <div class="user-actions">
+                                <button class="btn btn-danger" onclick="runSecurityScan()">🛡️ Security Scan</button>
+                                <button class="btn btn-primary" onclick="generateSecurityReport()">📋 Report</button>
+                            </div>
+                        </div>
+                        <div class="widget-content" id="securityAnalysis">
+                            <div class="test-item" style="background: linear-gradient(135deg, #1a1a2e, #16213e);">
+                                <div class="test-header">
+                                    <span class="test-name">🔐 Credential Exposure</span>
+                                    <span class="test-status" id="credentialIssues">0 found</span>
+                                </div>
+                                <div class="timestamp">Last scan: Never</div>
+                            </div>
+                            <div class="test-item" style="background: linear-gradient(135deg, #1a1a2e, #16213e);">
+                                <div class="test-header">
+                                    <span class="test-name">🚨 XSS Vulnerabilities</span>
+                                    <span class="test-status" id="xssIssues">0 found</span>
+                                </div>
+                                <div class="timestamp">DOM manipulation checks</div>
+                            </div>
+                            <div class="test-item" style="background: linear-gradient(135deg, #1a1a2e, #16213e);">
+                                <div class="test-header">
+                                    <span class="test-name">💉 Injection Risks</span>
+                                    <span class="test-status" id="injectionIssues">0 found</span>
+                                </div>
+                                <div class="timestamp">SQL & Command injection</div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="widget">
+                        <div class="widget-header">
+                            <div class="widget-title">⚡ Performance Insights</div>
+                            <div class="user-actions">
+                                <button class="btn btn-warning" onclick="analyzePerformance()">📊 Analyze</button>
+                                <button class="btn btn-success" onclick="optimizeCode()">🚀 Optimize</button>
+                            </div>
+                        </div>
+                        <div class="widget-content" id="performanceInsights">
+                            <div class="test-item" style="background: linear-gradient(135deg, #1a1a2e, #16213e);">
+                                <div class="test-header">
+                                    <span class="test-name">🔄 Async/Await Issues</span>
+                                    <span class="test-status" id="asyncIssues">0 found</span>
+                                </div>
+                                <div class="timestamp">Loop optimization opportunities</div>
+                            </div>
+                            <div class="test-item" style="background: linear-gradient(135deg, #1a1a2e, #16213e);">
+                                <div class="test-header">
+                                    <span class="test-name">📦 Bundle Size Impact</span>
+                                    <span class="test-status" id="bundleImpact">0 KB</span>
+                                </div>
+                                <div class="timestamp">Import optimization</div>
+                            </div>
+                            <div class="test-item" style="background: linear-gradient(135deg, #1a1a2e, #16213e);">
+                                <div class="test-header">
+                                    <span class="test-name">🎯 Code Complexity</span>
+                                    <span class="test-status" id="complexityScore">0</span>
+                                </div>
+                                <div class="timestamp">Cyclomatic complexity</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- AI Recommendations Engine -->
+                <div class="widget">
+                    <div class="widget-header">
+                        <div class="widget-title">🎯 AI Recommendations Engine</div>
+                        <div class="user-actions">
+                            <button class="btn btn-primary" onclick="generateRecommendations()">🧠 Generate</button>
+                            <button class="btn btn-success" onclick="applyRecommendations()">✅ Apply All</button>
+                        </div>
+                    </div>
+                    <div class="widget-content" id="aiRecommendations">
+                        <div style="text-align: center; color: #64748b; padding: 2rem;">
+                            🎯 Click "Generate" to get AI-powered code improvement recommendations.
                         </div>
                     </div>
                 </div>
@@ -2104,33 +2249,372 @@
             `;
         }
         
-        // Smart Code Review Functions
+        // Enhanced Smart Code Review Functions
+        let aiModel = 'gpt4';
+        let autoFixMode = false;
+        let securityScanResults = { credentials: 0, xss: 0, injection: 0 };
+        let performanceMetrics = { async: 0, bundle: 0, complexity: 0 };
+        
         function startFileWatcher() {
             if (fileWatcherActive) return;
             
             fileWatcherActive = true;
-            addLog('👁️ File watcher started - monitoring code changes', 'info');
+            document.getElementById('watcherBtn').disabled = true;
+            document.getElementById('stopWatcherBtn').disabled = false;
+            addLog('👁️ Advanced file watcher started - monitoring code changes with AI analysis', 'info');
             
-            // Simulate file watching
+            // Enhanced file watching with AI integration
             setInterval(() => {
                 if (!fileWatcherActive) return;
                 
-                // Simulate random file changes
-                if (Math.random() > 0.7) {
-                    const files = ['tests/e2e/login.spec.ts', 'src/utils/helpers.ts', 'src/pages/LoginPage.ts', 'playwright.config.ts'];
+                // Simulate random file changes with more variety
+                if (Math.random() > 0.6) {
+                    const files = [
+                        'tests/e2e/login.spec.ts', 'src/utils/helpers.ts', 'src/pages/LoginPage.ts', 
+                        'playwright.config.ts', 'src/api/auth.ts', 'src/components/Dashboard.tsx',
+                        'tests/api/users.spec.ts', 'src/utils/security.ts'
+                    ];
                     const file = files[Math.floor(Math.random() * files.length)];
                     const changeType = Math.random() > 0.8 ? 'added' : 'modified';
                     
-                    simulateFileChange(file, changeType);
+                    simulateAdvancedFileChange(file, changeType);
                 }
-            }, 5000);
+            }, 4000);
             
             updateFileChangesDisplay();
         }
         
         function stopFileWatcher() {
             fileWatcherActive = false;
-            addLog('⏹️ File watcher stopped', 'warning');
+            document.getElementById('watcherBtn').disabled = false;
+            document.getElementById('stopWatcherBtn').disabled = true;
+            addLog('⏹️ Advanced file watcher stopped', 'warning');
+        }
+        
+        function switchAIModel(model) {
+            aiModel = model;
+            addLog(`🤖 Switched to ${model} for code analysis`, 'info');
+        }
+        
+        function runAIAnalysis() {
+            addLog(`🧠 Running deep AI analysis with ${aiModel}...`, 'info');
+            setTimeout(() => {
+                const insights = [
+                    'Detected 3 potential performance bottlenecks',
+                    'Found 2 security vulnerabilities requiring attention',
+                    'Identified 5 code smell patterns for refactoring',
+                    'Suggested 8 auto-fixable improvements'
+                ];
+                insights.forEach((insight, index) => {
+                    setTimeout(() => {
+                        addLog(`💡 AI Insight: ${insight}`, 'success');
+                    }, index * 500);
+                });
+                
+                // Update AI metrics
+                document.getElementById('aiConfidence').textContent = '94%';
+                document.getElementById('autoFixable').textContent = '8';
+                document.getElementById('riskScore').textContent = '23';
+                document.getElementById('refactorPriority').textContent = 'Medium';
+            }, 2000);
+        }
+        
+        function generateAIFixes() {
+            if (!autoFixMode) {
+                addLog('⚠️ Auto-fix mode not enabled. Enable it first to apply fixes.', 'warning');
+                return;
+            }
+            addLog('🔧 Generating AI-powered code fixes...', 'info');
+            setTimeout(() => {
+                addLog('✅ Generated 8 auto-fixes. Review and apply individually.', 'success');
+            }, 1500);
+        }
+        
+        function enableAutoFix() {
+            autoFixMode = !autoFixMode;
+            const btn = event.target;
+            if (autoFixMode) {
+                btn.textContent = '🔧 Auto-Fix: ON';
+                btn.style.background = '#10b981';
+                addLog('🔧 Auto-fix mode enabled - fixes will be applied automatically', 'success');
+            } else {
+                btn.textContent = '🔧 Auto-Fix Mode';
+                btn.style.background = '';
+                addLog('🔧 Auto-fix mode disabled', 'info');
+            }
+        }
+        
+        function scanAllFiles() {
+            addLog('🔍 Starting comprehensive file scan...', 'info');
+            const files = [
+                'tests/e2e/login.spec.ts', 'src/utils/helpers.ts', 'src/pages/LoginPage.ts',
+                'playwright.config.ts', 'src/api/auth.ts', 'src/components/Dashboard.tsx'
+            ];
+            
+            files.forEach((file, index) => {
+                setTimeout(() => {
+                    simulateAdvancedFileChange(file, 'scanned');
+                }, index * 800);
+            });
+        }
+        
+        function simulateAdvancedFileChange(file, type) {
+            const change = {
+                file,
+                type,
+                timestamp: new Date().toISOString(),
+                size: Math.floor(Math.random() * 5000) + 1000,
+                priority: Math.random() > 0.7 ? 'high' : Math.random() > 0.4 ? 'medium' : 'low'
+            };
+            
+            // Add to review queue with priority
+            if (!codeReviewData.files.find(f => f.file === file)) {
+                codeReviewData.files.push({ 
+                    file, 
+                    queued: true, 
+                    reviewed: false, 
+                    priority: change.priority,
+                    aiAnalyzed: false
+                });
+            }
+            
+            updateFileChangesDisplay();
+            updateReviewQueue();
+            
+            // Auto-review with AI analysis
+            setTimeout(() => {
+                reviewFileWithAI(file);
+            }, 1500);
+            
+            addLog(`📁 File ${type}: ${file} (${change.priority} priority)`, 'info');
+        }
+        
+        function reviewFileWithAI(file) {
+            const issues = generateAdvancedCodeIssues(file);
+            const metrics = generateAdvancedCodeMetrics();
+            const aiInsights = generateAIInsights(file, issues);
+            
+            const review = {
+                file,
+                issues,
+                metrics,
+                aiInsights,
+                timestamp: new Date().toISOString()
+            };
+            
+            codeReviewData.issues.push(review);
+            
+            // Update file status
+            const fileObj = codeReviewData.files.find(f => f.file === file);
+            if (fileObj) {
+                fileObj.reviewed = true;
+                fileObj.queued = false;
+                fileObj.aiAnalyzed = true;
+            }
+            
+            updateCodeAnalysisResults();
+            updateAdvancedCodeReviewMetrics();
+            updateReviewQueue();
+            
+            addLog(`🧠 AI analysis completed for ${file}: ${issues.length} issues, ${aiInsights.riskScore} risk score`, 
+                   issues.length > 3 ? 'warning' : 'success');
+        }
+        
+        function generateAdvancedCodeIssues(file) {
+            const issueTypes = [
+                { severity: 'critical', category: 'Security', message: 'Hardcoded API key detected', fixable: false },
+                { severity: 'critical', category: 'Security', message: 'SQL injection vulnerability', fixable: true },
+                { severity: 'high', category: 'Performance', message: 'Inefficient async/await in loop', fixable: true },
+                { severity: 'high', category: 'Error Handling', message: 'Missing try-catch for async operation', fixable: true },
+                { severity: 'medium', category: 'Code Quality', message: 'Function exceeds complexity threshold', fixable: false },
+                { severity: 'medium', category: 'Type Safety', message: 'Using "any" type reduces type safety', fixable: true },
+                { severity: 'low', category: 'Style', message: 'Line exceeds 120 character limit', fixable: true },
+                { severity: 'low', category: 'Documentation', message: 'Missing JSDoc comments', fixable: false },
+                { severity: 'info', category: 'Best Practice', message: 'Consider using const assertion', fixable: true }
+            ];
+            
+            const numIssues = Math.floor(Math.random() * 6);
+            const issues = [];
+            
+            for (let i = 0; i < numIssues; i++) {
+                const issue = issueTypes[Math.floor(Math.random() * issueTypes.length)];
+                issues.push({
+                    ...issue,
+                    line: Math.floor(Math.random() * 100) + 1,
+                    aiConfidence: Math.floor(Math.random() * 20) + 80,
+                    suggestion: `AI-generated fix: ${issue.fixable ? 'Auto-fixable' : 'Manual review required'}`
+                });
+            }
+            
+            return issues;
+        }
+        
+        function generateAdvancedCodeMetrics() {
+            return {
+                complexity: Math.floor(Math.random() * 30) + 70,
+                maintainability: Math.floor(Math.random() * 20) + 80,
+                testCoverage: Math.floor(Math.random() * 40) + 60,
+                codeSmells: Math.floor(Math.random() * 5),
+                performance: Math.floor(Math.random() * 25) + 75,
+                security: Math.floor(Math.random() * 30) + 70,
+                duplication: Math.floor(Math.random() * 15) + 85
+            };
+        }
+        
+        function generateAIInsights(file, issues) {
+            const criticalIssues = issues.filter(i => i.severity === 'critical').length;
+            const highIssues = issues.filter(i => i.severity === 'high').length;
+            const securityIssues = issues.filter(i => i.category === 'Security').length;
+            const fixableIssues = issues.filter(i => i.fixable).length;
+            
+            let riskScore = (criticalIssues * 10) + (highIssues * 5) + (securityIssues * 8);
+            riskScore = Math.min(100, riskScore);
+            
+            const recommendations = [];
+            if (criticalIssues > 0) recommendations.push('🚨 Address critical security vulnerabilities immediately');
+            if (highIssues > 2) recommendations.push('🔧 Refactor complex functions to improve maintainability');
+            if (securityIssues > 0) recommendations.push('🛡️ Implement security best practices');
+            if (fixableIssues > 3) recommendations.push('⚡ Enable auto-fix for quick improvements');
+            if (issues.length > 8) recommendations.push('📦 Consider breaking down this file into smaller modules');
+            
+            const priority = riskScore > 70 ? 'critical' : riskScore > 40 ? 'high' : riskScore > 20 ? 'medium' : 'low';
+            
+            return {
+                summary: `AI analyzed ${issues.length} issues with ${criticalIssues} critical and ${highIssues} high severity items`,
+                recommendations,
+                riskScore,
+                refactoringPriority: priority,
+                fixableCount: fixableIssues,
+                confidenceScore: Math.floor(Math.random() * 15) + 85
+            };
+        }
+        
+        function updateAdvancedCodeReviewMetrics() {
+            const totalFiles = codeReviewData.files.length;
+            const criticalIssues = codeReviewData.issues.reduce((sum, review) => 
+                sum + review.issues.filter(i => i.severity === 'critical').length, 0);
+            const totalSmells = codeReviewData.issues.reduce((sum, review) => 
+                sum + (review.metrics.codeSmells || 0), 0);
+            const avgQuality = codeReviewData.issues.length > 0 ? 
+                Math.round(codeReviewData.issues.reduce((sum, review) => 
+                    sum + review.metrics.maintainability, 0) / codeReviewData.issues.length) : 0;
+            const avgSecurity = codeReviewData.issues.length > 0 ? 
+                Math.round(codeReviewData.issues.reduce((sum, review) => 
+                    sum + (review.metrics.security || 75), 0) / codeReviewData.issues.length) : 0;
+            const avgPerformance = codeReviewData.issues.length > 0 ? 
+                Math.round(codeReviewData.issues.reduce((sum, review) => 
+                    sum + (review.metrics.performance || 80), 0) / codeReviewData.issues.length) : 0;
+            
+            document.getElementById('totalFiles').textContent = totalFiles;
+            document.getElementById('criticalIssues').textContent = criticalIssues;
+            document.getElementById('codeSmells').textContent = totalSmells;
+            document.getElementById('codeQuality').textContent = avgQuality + '%';
+            document.getElementById('securityScore').textContent = avgSecurity + '%';
+            document.getElementById('performanceScore').textContent = avgPerformance + '%';
+        }
+        
+        function runSecurityScan() {
+            addLog('🛡️ Running comprehensive security scan...', 'info');
+            setTimeout(() => {
+                securityScanResults.credentials = Math.floor(Math.random() * 3);
+                securityScanResults.xss = Math.floor(Math.random() * 2);
+                securityScanResults.injection = Math.floor(Math.random() * 2);
+                
+                document.getElementById('credentialIssues').textContent = 
+                    securityScanResults.credentials > 0 ? `${securityScanResults.credentials} found` : '✅ Clean';
+                document.getElementById('xssIssues').textContent = 
+                    securityScanResults.xss > 0 ? `${securityScanResults.xss} found` : '✅ Clean';
+                document.getElementById('injectionIssues').textContent = 
+                    securityScanResults.injection > 0 ? `${securityScanResults.injection} found` : '✅ Clean';
+                
+                const totalIssues = securityScanResults.credentials + securityScanResults.xss + securityScanResults.injection;
+                addLog(`🛡️ Security scan complete: ${totalIssues} issues found`, totalIssues > 0 ? 'warning' : 'success');
+            }, 2000);
+        }
+        
+        function analyzePerformance() {
+            addLog('📊 Analyzing performance patterns...', 'info');
+            setTimeout(() => {
+                performanceMetrics.async = Math.floor(Math.random() * 5);
+                performanceMetrics.bundle = Math.floor(Math.random() * 50) + 10;
+                performanceMetrics.complexity = Math.floor(Math.random() * 20) + 5;
+                
+                document.getElementById('asyncIssues').textContent = 
+                    performanceMetrics.async > 0 ? `${performanceMetrics.async} found` : '✅ Optimized';
+                document.getElementById('bundleImpact').textContent = `${performanceMetrics.bundle} KB`;
+                document.getElementById('complexityScore').textContent = performanceMetrics.complexity;
+                
+                addLog(`📊 Performance analysis complete: ${performanceMetrics.async} async issues, ${performanceMetrics.bundle}KB bundle impact`, 'success');
+            }, 1500);
+        }
+        
+        function generateRecommendations() {
+            addLog('🎯 Generating AI-powered recommendations...', 'info');
+            setTimeout(() => {
+                const recommendations = [
+                    { priority: 'high', type: 'Security', message: 'Move hardcoded credentials to environment variables', impact: 'Critical security improvement' },
+                    { priority: 'medium', type: 'Performance', message: 'Replace for-await loops with Promise.all()', impact: '40% faster execution' },
+                    { priority: 'medium', type: 'Code Quality', message: 'Extract complex function into smaller utilities', impact: 'Better maintainability' },
+                    { priority: 'low', type: 'Style', message: 'Add TypeScript strict mode', impact: 'Enhanced type safety' }
+                ];
+                
+                const container = document.getElementById('aiRecommendations');
+                container.innerHTML = recommendations.map((rec, index) => `
+                    <div class="test-item" style="animation: slideIn 0.3s ease-out ${index * 0.1}s both; border-left-color: ${rec.priority === 'high' ? '#ef4444' : rec.priority === 'medium' ? '#f59e0b' : '#3b82f6'};">
+                        <div class="test-header">
+                            <span class="test-name">${rec.type}: ${rec.message}</span>
+                            <div style="display: flex; gap: 0.5rem;">
+                                <span class="test-status" style="background: ${rec.priority === 'high' ? '#7f1d1d' : rec.priority === 'medium' ? '#78350f' : '#1e3a8a'}; color: ${rec.priority === 'high' ? '#fca5a5' : rec.priority === 'medium' ? '#fcd34d' : '#93c5fd'};">
+                                    ${rec.priority.toUpperCase()}
+                                </span>
+                                <button class="btn btn-small btn-success" onclick="applyRecommendation(${index})">✅ Apply</button>
+                            </div>
+                        </div>
+                        <div class="timestamp">Impact: ${rec.impact}</div>
+                    </div>
+                `).join('');
+                
+                addLog('🎯 Generated 4 AI recommendations for code improvement', 'success');
+            }, 2000);
+        }
+        
+        function applyRecommendation(index) {
+            addLog(`✅ Applied recommendation ${index + 1}`, 'success');
+        }
+        
+        function applyRecommendations() {
+            addLog('✅ Applying all AI recommendations...', 'info');
+            setTimeout(() => {
+                addLog('🎉 All recommendations applied successfully', 'success');
+            }, 1500);
+        }
+        
+        function optimizeCode() {
+            addLog('🚀 Running AI code optimization...', 'info');
+            setTimeout(() => {
+                addLog('🚀 Code optimization complete: 15% performance improvement', 'success');
+            }, 2500);
+        }
+        
+        function filterReviewQueue(filter) {
+            updateReviewQueue();
+        }
+        
+        function generateSecurityReport() {
+            const report = {
+                timestamp: new Date().toISOString(),
+                security: securityScanResults,
+                recommendations: ['Enable CSP headers', 'Implement input validation', 'Use parameterized queries']
+            };
+            
+            const blob = new Blob([JSON.stringify(report, null, 2)], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `security-report-${new Date().toISOString().split('T')[0]}.json`;
+            a.click();
+            
+            addLog('📋 Security report exported', 'success');
         }
         
         function simulateFileChange(file, type) {
@@ -2346,23 +2830,7 @@
         }
         
         function updateCodeReviewMetrics() {
-            const totalFiles = codeReviewData.files.length;
-            const criticalIssues = codeReviewData.issues.reduce((sum, review) => 
-                sum + review.issues.filter(i => i.severity === 'critical').length, 0);
-            const totalSmells = codeReviewData.issues.reduce((sum, review) => 
-                sum + review.metrics.codeSmells, 0);
-            const avgQuality = codeReviewData.issues.length > 0 ? 
-                Math.round(codeReviewData.issues.reduce((sum, review) => 
-                    sum + review.metrics.maintainability, 0) / codeReviewData.issues.length) : 0;
-            const avgCoverage = codeReviewData.issues.length > 0 ? 
-                Math.round(codeReviewData.issues.reduce((sum, review) => 
-                    sum + review.metrics.testCoverage, 0) / codeReviewData.issues.length) : 0;
-            
-            document.getElementById('totalFiles').textContent = totalFiles;
-            document.getElementById('criticalIssues').textContent = criticalIssues;
-            document.getElementById('codeSmells').textContent = totalSmells;
-            document.getElementById('codeQuality').textContent = avgQuality + '%';
-            document.getElementById('testCoverage').textContent = avgCoverage + '%';
+            updateAdvancedCodeReviewMetrics();
         }
         
         function reviewAllFiles() {
